@@ -1,5 +1,6 @@
 package uk.gov.hmcts.ctam.jo.testsupport;
 
+import org.mapstruct.factory.Mappers;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolver;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
@@ -11,7 +12,6 @@ import tools.jackson.databind.json.JsonMapper;
 import uk.gov.hmcts.ctam.jo.config.PeopleProperties;
 import uk.gov.hmcts.ctam.jo.config.ReferenceDataProperties;
 import uk.gov.hmcts.ctam.jo.mappers.PeopleMapper;
-import uk.gov.hmcts.ctam.jo.mappers.PeopleMapperImpl;
 import uk.gov.hmcts.ctam.jo.repository.FixturePeopleRepository;
 import uk.gov.hmcts.ctam.jo.repository.FixtureReferenceDataRepository;
 import uk.gov.hmcts.ctam.jo.repository.ReferenceDataRepository;
@@ -106,7 +106,7 @@ public final class PeopleFixtures {
      * The generated mapper, wired as Spring wires it, with the shipped reference date.
      */
     public static PeopleMapper mapper() {
-        PeopleMapperImpl mapper = new PeopleMapperImpl();
+        PeopleMapper mapper = Mappers.getMapper(PeopleMapper.class);
         mapper.setAppointmentStatus(appointmentStatus());
         mapper.setAuthorisationSummaries(new AuthorisationSummaries());
         return mapper;

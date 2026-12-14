@@ -7,7 +7,7 @@ Sources read on 2026-12-04:
 - the HMCTS `java` chart 6.1.1 and its `library` 2.3.1 dependency, pulled from `oci://hmctsprod.azurecr.io/helm`
 - `hmcts/cnp-jenkins-library` at tag `2.13.5`
 - `hmcts/cnp-jenkins-config` (default branch)
-- the local clone `../cnp-flux-config` (branch `onboard-ctam-jomockapi2`, read only)
+- the local clone `../cnp-flux-config` (branch `onboard-ctam-jomockapi`, read only)
 - a spike that ran the built jar (`build/libs/ctam-jomockapi.jar`, Java 25) against a fake secrets directory
 
 ## R-1 How the chart mounts a Key Vault secret
@@ -208,7 +208,7 @@ GitHub settings, read with `gh api` on 2026-12-04:
 
 ## R-9 Flux (`cnp-flux-config`) needs — written up, not changed
 
-Read from `../cnp-flux-config` with `transcribe` and `deed-poll` as models (they were onboarded in September–October 2026, in two PRs: #48142 for the namespace and identity, #48254 for the apps). Existing ctam files on branch `onboard-ctam-jomockapi2`:
+Read from `../cnp-flux-config` with `transcribe` and `deed-poll` as models (they were onboarded in September–October 2026, in two PRs: #48142 for the namespace and identity, #48254 for the apps). Existing ctam files on branch `onboard-ctam-jomockapi`:
 
 - `apps/ctam/base/kustomize.yaml`
 - `apps/ctam/preview/base/kustomization.yaml`

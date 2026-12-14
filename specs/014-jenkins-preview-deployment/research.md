@@ -114,7 +114,7 @@ Two runs of `java -jar` (Temurin 25.0.4, Apple Silicon): "Started Application in
 
 **Decision**: Add `settings.gradle` with `rootProject.name = 'ctam-jomockapi'` (matching `spring.application.name`), and set `bootJar { archiveFileName = 'ctam-jomockapi.jar' }` so the Dockerfile's path never depends on the project name.
 
-**Findings**: Without `settings.gradle` the project is named after its folder. Locally that gives `build/libs/ctam-jomockapi2.jar`; Jenkins workspaces have other names. The rename also changes the plain and test-fixtures jar names, which nothing references. The Sonar project key and the lockfile don't depend on the project name.
+**Findings**: Without `settings.gradle` the project is named after its folder. Locally that gives `build/libs/ctam-jomockapi.jar`; Jenkins workspaces have other names. The rename also changes the plain and test-fixtures jar names, which nothing references. The Sonar project key and the lockfile don't depend on the project name.
 
 ## R-13 Constitution impact
 

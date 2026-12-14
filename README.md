@@ -1,4 +1,4 @@
-# ctam-jomockapi2
+# ctam-jomockapi
 
 A mock implementation of the **E-Links API** (Ministry of Justice / judiciary.uk) — a
 Java/Spring Boot service that stands in for the real E-Links API for integration testing
