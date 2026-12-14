@@ -32,7 +32,7 @@ az identity list --query "[?name=='ctam-aat-mi'].{name:name, rg:resourceGroup, c
   az keyvault show --name ctam-aat --query properties.enableRbacAuthorization
   az keyvault show --name ctam-aat --query "properties.accessPolicies[].{oid:objectId, secrets:permissions.secrets}" -o json
   ```
-- [ ] `cnp-jenkins-config` has `ctam` in `team-config.yml` and `ctam-jomockapi2` in `deployment-controls.yml` with `deployment-enabled: true`. Both were already there for preview (014). The team-config entry still has TODO comments for the team name and Slack channel; fix those.
+- [ ] `cnp-jenkins-config` has `ctam` in `team-config.yml` and `ctam-jomockapi` in `deployment-controls.yml` with `deployment-enabled: true`. Both were added for preview (014); check the `deployment-controls.yml` entry uses this name. The team-config entry still has TODO comments for the team name and Slack channel; fix those.
 
 ## Step 1: Add the bearer-token secret to `ctam-aat`
 
@@ -54,7 +54,7 @@ unset TOKEN
 
 ## Step 2: `cnp-flux-config`, PR A: AAT namespace and workload identity (before the branch rename)
 
-This comes back with what commit `7de0ef03d61` on branch `onboard-ctam-jomockapi2` removed for preview, and adds AAT. Models: `transcribe` PR #48142, and `apim` (`git show acb069045b3^:apps/apim/base/kustomization.yaml` and `.../serviceaccount/aat.yaml`), which used the same shape.
+This comes back with what commit `7de0ef03d61` on branch `onboard-ctam-jomockapi` removed for preview, and adds AAT. Models: `transcribe` PR #48142, and `apim` (`git show acb069045b3^:apps/apim/base/kustomization.yaml` and `.../serviceaccount/aat.yaml`), which used the same shape.
 
 Fill in:
 
@@ -155,8 +155,8 @@ kustomize build --load-restrictor LoadRestrictionsNone apps/ctam/aat/base
 2. [ ] Merge the 015 PR (base `main`). Check that `main` now contains `charts/ctam-jomockapi/values.aat.template.yaml` and `Jenkinsfile_CNP` with `loadVaultSecrets`.
 3. [ ] Rename the branch. GitHub retargets open pull requests and redirects links. The repository ruleset `rule1-enforce-pr` targets `~DEFAULT_BRANCH`, so it follows the rename with no change.
    ```bash
-   gh api -X POST repos/hmcts/ctam-jomockapi2/branches/main/rename -f new_name=master
-   gh api repos/hmcts/ctam-jomockapi2 --jq .default_branch      # expect: master
+   gh api -X POST repos/hmcts/ctam-jomockapi/branches/main/rename -f new_name=master
+   gh api repos/hmcts/ctam-jomockapi --jq .default_branch      # expect: master
    ```
    Or in the web UI: **Settings → General → Default branch → ✎ (rename) → `master`**.
 4. [ ] Every local clone:
@@ -170,10 +170,10 @@ kustomize build --load-restrictor LoadRestrictionsNone apps/ctam/aat/base
    - **Settings → Rules → Rulesets → `rule1-enforce-pr`**: target is "Default branch". Nothing to change.
    - Optional, recommended in plan 1.6: add required status checks to that ruleset. Use the CI job `build` and CodeQL `analyze`, and once it's reliable, `continuous-integration/jenkins/pr-merge`.
      ```bash
-     gh api repos/hmcts/ctam-jomockapi2/rulesets --jq '.[] | {id,name}'
+     gh api repos/hmcts/ctam-jomockapi/rulesets --jq '.[] | {id,name}'
      ```
      Then edit it in the UI under **Require status checks to pass**.
-6. [ ] Jenkins: in `HMCTS_a_to_c/ctam-jomockapi2`, use **Scan Repository Now** (or wait for the periodic scan). A `master` job appears and the nightly folder `HMCTS_a_to_c_Nightly` gets `ctam-jomockapi2 » master`. The `main` job disappears.
+6. [ ] Jenkins: ask for **Scan Organization Now** on `HMCTS_a_to_c` (or wait for the periodic scan) to create `HMCTS_a_to_c/ctam-jomockapi`. Then, in `HMCTS_a_to_c/ctam-jomockapi`, use **Scan Repository Now** (or wait for the periodic scan). A `master` job appears and the nightly folder `HMCTS_a_to_c_Nightly` gets `ctam-jomockapi » master`. The `main` job disappears.
 7. [ ] In a small pull request, remove `main` from the `push` triggers in `.github/workflows/ci.yml` and `.github/workflows/codeql.yml`, leaving `branches: [master]`. Until the rename both are listed, so pushes to `main` stay checked after 015 merges.
 
 ## Step 4: Check the first AAT build (Jenkins, `master`)

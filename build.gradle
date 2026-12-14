@@ -247,11 +247,11 @@ tasks.named('dependencyCheckAggregate') {
     }
 }
 
-// SonarQube Cloud project hmcts_ctam-jomockapi2 (confirmed 2026-09-23). CI runs `./gradlew sonar` only once
+// SonarQube Cloud project hmcts_ctam-jomockapi. CI runs `./gradlew sonar` only once
 // SONAR_TOKEN exists and Automatic Analysis is off: see specs/002-reference-data-api/plan.md § Complexity Tracking.
 sonar {
     properties {
-        property 'sonar.projectKey', 'hmcts_ctam-jomockapi2'
+        property 'sonar.projectKey', 'hmcts_ctam-jomockapi'
         property 'sonar.organization', 'hmcts'
         property 'sonar.host.url', 'https://sonarcloud.io'
         property 'sonar.coverage.jacoco.xmlReportPaths',

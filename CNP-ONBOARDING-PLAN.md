@@ -1,6 +1,6 @@
 # CNP Onboarding Plan — ctam/jomockapi
 
-Service: `ctam-jomockapi2` (the E-Links API mock)
+Service: `ctam-jomockapi` (the E-Links API mock)
 Product: `ctam` · Component: `jomockapi`
 Design: `specs/014-jenkins-preview-deployment/` (preview) and `specs/015-aat-deployment-key-vault/` (AAT; DF-12 in progress)
 Manual steps outside this repository, in order: `specs/015-aat-deployment-key-vault/rollout-checklist.md`
@@ -36,13 +36,13 @@ Derived names follow the pattern `{product}-{component}` = `ctam-jomockapi`.
 
 | What | Name |
 |------|------|
-| **GitHub repo** | `ctam-jomockapi2` |
-| **GitHub org URL** | `github.com/hmcts/ctam-jomockapi2` |
+| **GitHub repo** | `ctam-jomockapi` |
+| **GitHub org URL** | `github.com/hmcts/ctam-jomockapi` |
 | **GitHub topic** | `jenkins-cft-a-c` |
 | **Default branch** | `master` (rename from `main` pending: rollout checklist step 3; the library and Jenkins organisation only treat `master` as the route to live) |
 | **Jenkins product** | `ctam` |
 | **Jenkins component** | `jomockapi` |
-| **Jenkins job path** | `HMCTS_a_to_c/ctam-jomockapi2` |
+| **Jenkins job path** | `HMCTS_a_to_c/ctam-jomockapi` (created when the Jenkins organisation folder is next scanned) |
 | **Jenkins library** | `Infrastructure@2.13.5` |
 | **Kubernetes namespace** | `ctam` |
 | **Helm release name** | `ctam-jomockapi` |
@@ -74,7 +74,7 @@ Derived names follow the pattern `{product}-{component}` = `ctam-jomockapi`.
 
 | # | Step | Status | Notes |
 |---|------|--------|-------|
-| 1.1 | Repo exists at `github.com/hmcts/ctam-jomockapi2` | ✅ Done | Public |
+| 1.1 | Repo exists at `github.com/hmcts/ctam-jomockapi` | ✅ Done | Public |
 | 1.2 | GitHub topic `jenkins-cft-a-c` | ✅ Done | Lets the Jenkins organisation scan find the repo |
 | 1.3 | `catalog-info.yaml` | ✅ Done | Owner `group:ctam` |
 | 1.4 | `.github/` CODEOWNERS, renovate.json, PR and issue templates, stale.yml | ✅ Done | |
@@ -108,8 +108,8 @@ Derived names follow the pattern `{product}-{component}` = `ctam-jomockapi`.
 | # | Step | Status | PR target |
 |---|------|--------|-----------|
 | 3.1 | `ctam` team in `team-config.yml`: namespace `ctam`, AAD group, Slack channels, container registry | ⚠️ Check first | `cnp-jenkins-config` |
-| 3.2 | `deployment-controls.yml` entry | ✅ Done | `ctam-jomockapi2` with `deployment-enabled: true` (needed for AAT too) |
-| 3.3 | `terraform-infra-approvals/ctam-jomockapi2.json` | ⏸ Deferred | Only if Terraform is added |
+| 3.2 | `deployment-controls.yml` entry | ⚠️ Check | `ctam-jomockapi` with `deployment-enabled: true` (needed for AAT too). Check the entry uses this name |
+| 3.3 | `terraform-infra-approvals/ctam-jomockapi.json` | ⏸ Deferred | Only if Terraform is added |
 
 ---
 

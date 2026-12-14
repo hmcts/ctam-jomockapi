@@ -4,8 +4,8 @@ metadata:
   name: ctam-jomockapi
   description: "E-Links API mock: a stand-in for the judiciary E-Links API serving synthetic data, for integration testing and development"
   annotations:
-    jenkins.io/job-full-name: "cft:HMCTS_a_to_c/ctam-jomockapi2"
-    github.com/project-slug: 'hmcts/ctam-jomockapi2'
+    jenkins.io/job-full-name: "cft:HMCTS_a_to_c/ctam-jomockapi"
+    github.com/project-slug: 'hmcts/ctam-jomockapi'
   tags:
     - java
     - spring-boot
