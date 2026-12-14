@@ -1,7 +1,9 @@
 #!groovy
 
-// The HMCTS nightly pipeline (specs/014-jenkins-preview-deployment, FR-002). It runs on `main` every weekday,
+// The HMCTS nightly pipeline (specs/014-jenkins-preview-deployment, FR-002). It runs on `master` every weekday,
 // builds the service and runs the dependency check against the shared HMCTS database, and never deploys anything.
+// The CFT Jenkins nightly organisation folder discovers only the branches `master` and `nightly-dev`, so the job
+// exists only once the default branch is `master` (015 research R-7).
 // The afterSuccess('build') callback adds `check`, so the full quality gate also runs nightly. init.gradle is the
 // library's dependency-mirror script, which the Build stage has already written to the workspace. If the callback
 // cannot call `sh` directly, use `steps.sh` (014 research R-9).

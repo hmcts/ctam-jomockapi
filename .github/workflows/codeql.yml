@@ -6,7 +6,9 @@ on:
     - cron: '27 4 * * 1' # weekly, Monday 04:27 UTC
   pull_request:
   push:
-    branches: [main]
+    # `main` stays until the default branch is renamed to `master` (015 rollout step 3), so that pushes to `main`
+    # between merging 015 and the rename are still checked. Remove it after the rename (rollout step 3.7).
+    branches: [main, master]
 
 permissions:
   contents: read

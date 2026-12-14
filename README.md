@@ -44,9 +44,10 @@ Implemented and covered by automated tests:
   `specs/012-ticket-category-types-reference-data/`)
 - the People API's search and single office holder routes (see [People](#people) and
   `specs/013-people-api/`)
-- the HMCTS Jenkins pipeline, with each pull request deployed to preview and tested there (see
-  [Jenkins pipeline and preview deployment](#jenkins-pipeline-and-preview-deployment) and
-  `specs/014-jenkins-preview-deployment/`)
+- the HMCTS Jenkins pipeline, with each pull request deployed to preview and tested there, and `master` deployed to
+  AAT with bearer tokens from Key Vault (see [Jenkins pipeline, preview and AAT](#jenkins-pipeline-preview-and-aat),
+  `specs/014-jenkins-preview-deployment/` and `specs/015-aat-deployment-key-vault/`; the AAT rollout steps outside
+  this repository are in that feature's `rollout-checklist.md`)
 
 ### Quality gates
 
@@ -90,9 +91,16 @@ npx newman run postman/ctam-jomockapi.postman_collection.json \
 ```
 
 To run the same collection against a preview copy (HMCTS VPN needed), use
-`postman/ctam-jomockapi.preview.postman_environment.json`. It points at pull request 25's copy with the preview
-token (see [Bearer tokens on preview](#bearer-tokens-on-preview)); for another pull request, override `baseUrl` with
-`--env-var baseUrl=https://ctam-jomockapi-pr-<N>.preview.platform.hmcts.net`.
+`postman/ctam-jomockapi.preview.postman_environment.json`. It holds the preview token (see
+[Bearer tokens by environment](#bearer-tokens-by-environment)) and a `baseUrl` with a `<N>` placeholder, because each pull
+request has its own copy. Give the pull request's number when you run it (the copy must still be running: label the
+pull request `enable_keep_helm`):
+
+```bash
+npx newman run postman/ctam-jomockapi.postman_collection.json \
+  -e postman/ctam-jomockapi.preview.postman_environment.json \
+  --env-var baseUrl=https://ctam-jomockapi-pr-<N>.preview.platform.hmcts.net
+```
 
 Swagger UI is available at `http://localhost:8080/swagger-ui/index.html`, and the
 raw OpenAPI document at `http://localhost:8080/v3/api-docs`.
@@ -343,11 +351,12 @@ holder <id>)`. An empty fixture (`[]`) is valid.
 DF-9 (tickets). Still open: DF-11, the leavers (`/api/v5/leavers`) and deleted (`/api/v5/deleted`)
 routes, which must reuse this feature's pagination component.
 
-## Jenkins pipeline and preview deployment
+## Jenkins pipeline, preview and AAT
 
-The service is also built by the shared HMCTS Jenkins pipeline (product `ctam`, component `jomockapi`), which deploys
-each pull request to the AKS **preview** environment and tests it there. GitHub Actions (`.github/workflows/`) stays
-the merge gate and is unchanged. Design: `specs/014-jenkins-preview-deployment/`.
+The service is also built by the shared HMCTS Jenkins pipeline (product `ctam`, component `jomockapi`). It deploys
+each pull request to the AKS **preview** environment and tests it there. On `master` it deploys to **AAT**, with
+bearer tokens from Azure Key Vault. GitHub Actions (`.github/workflows/`) stays the merge gate. Design:
+`specs/014-jenkins-preview-deployment/` (preview) and `specs/015-aat-deployment-key-vault/` (AAT).
 
 **What runs on a pull request** (`Jenkinsfile_CNP`, library pinned to `Infrastructure@2.13.5`):
 
@@ -368,18 +377,40 @@ GitHub Actions nothing changes.
 call it yourself (with the preview token, below). `only_deploy` skips the tests and deliberately fails the
 build. Pull requests from forks follow HMCTS's standard Jenkins policy.
 
-**`main`**: Jenkins does nothing on `main`, because the library only treats a branch named `master` as a route to
-live (AAT, then production). Renaming the default branch to `master` would start AAT and production deployments;
-that, and any shared environment, is deferred (DF-12).
+**`master`** is the route to live. The library, and the Jenkins organisation that discovers branches, only treat a
+branch named exactly `master` that way. A `master` build does the same stages as a pull request, then:
 
-**Nightly** (`Jenkinsfile_nightly`): every weekday at about 07:00 on `main`, it builds, runs `check` and the
-dependency check, and deploys nothing.
+1. installs a temporary copy in AAT (`ctam-jomockapi-staging`, at `https://ctam-jomockapi-staging.aat.platform.hmcts.net`);
+2. runs smoke and functional against it with the token from Key Vault `ctam-aat`;
+3. removes the copy;
+4. publishes the chart and tags the image `prod-<sha>-<time>`.
+
+The long-lived AAT copy, `http://ctam-jomockapi-aat.service.core-compute-aat.internal`, is run by Flux
+(`cnp-flux-config`). Nothing deploys to production yet (DF-13). Until the default branch is renamed from `main` to
+`master`, Jenkins does nothing on the default branch. The rename and the other steps outside this repository are in
+[`specs/015-aat-deployment-key-vault/rollout-checklist.md`](specs/015-aat-deployment-key-vault/rollout-checklist.md),
+in order.
+
+**Nightly** (`Jenkinsfile_nightly`): every weekday at about 07:00 on `master`, it builds, runs `check` and the
+dependency check, and deploys nothing. The nightly Jenkins folder only discovers `master`.
 
 **The chart**: raise `version` in `charts/ctam-jomockapi/Chart.yaml` in every pull request that changes the chart (the
 pipeline enforces it). Probes use `/api/v1/healthcheck` (there is no Actuator). After deploying, the pipeline itself
 polls `GET /health` (its library hard-codes that path), which answers the same way.
 
-### Bearer tokens on preview
+### Bearer tokens by environment
+
+The service reads `${JO_SECURITY_BEARER_TOKENS:local-dev-token}` (comma-separated tokens), so where the tokens come
+from depends on the environment:
+
+| Environment | Source | Falls back to `local-dev-token`? |
+|---|---|---|
+| Local (`./start.sh`) | none: `local-dev-token` (tests use `test-token`) | n/a |
+| Preview (pull requests) | `ctam-preview-token`, from `Jenkinsfile_CNP` through `values.preview.template.yaml` | No: a missing token renders `""` and start-up fails |
+| AAT (pipeline copy and Flux copy) | Key Vault `ctam-aat`, secret `jomockapi-bearer-tokens`, mounted at `/mnt/secrets/ctam/JO_SECURITY_BEARER_TOKENS` | No: the import is mandatory, so a missing mount, missing secret or blank value stops start-up |
+| Production (DF-13) | Key Vault `ctam-prod`, same secret name | No |
+
+#### Bearer tokens on preview
 
 A preview copy accepts only the preview token, **`ctam-preview-token`**, defined once in `Jenkinsfile_CNP` as
 `env.TEST_BEARER_TOKEN`. The pipeline substitutes it into `charts/ctam-jomockapi/values.preview.template.yaml` as
@@ -387,9 +418,51 @@ A preview copy accepts only the preview token, **`ctam-preview-token`**, defined
 It is never `local-dev-token` or `test-token`, and a preview copy refuses `local-dev-token`. If the token were
 missing, the variable would be empty and the copy wouldn't start, so it can never fall back to `local-dev-token`.
 
-Preview uses no Key Vault (014 amendment, 2026-11-23). The token is committed on purpose: a preview copy serves only
-synthetic data, is reachable only on HMCTS's internal preview network, and is removed after each run. Shared
-environments (AAT and beyond, DF-12) will hold their tokens in Key Vault instead.
+Preview reads no Key Vault (014 amendment 2026-11-23, kept by 015 on 2026-12-04). The token is committed on purpose:
+
+- a preview copy serves only synthetic data;
+- it is reachable only on HMCTS's internal preview network;
+- it is removed after each run;
+- a pull request's code never holds the AAT token.
+
+`values.preview.template.yaml` therefore switches the vault mount off (`disableKeyVaults: true`) and makes the
+secrets import `optional:`.
+
+#### Bearer tokens on AAT
+
+The chart (`charts/ctam-jomockapi/values.yaml`) mounts Key Vault `ctam-<environment>`. In AAT that is `ctam-aat`,
+secret `jomockapi-bearer-tokens`, as the file `/mnt/secrets/ctam/JO_SECURITY_BEARER_TOKENS`. The chart also sets
+`SPRING_CONFIG_IMPORT=configtree:/mnt/secrets/ctam/`, deliberately without `optional:`.
+
+- **Identity**: the pod reads the vault as service account `ctam` through workload identity (managed identity
+  `ctam-aat-mi`, set up in `cnp-flux-config`).
+- **Pipeline**: on `master`, `Jenkinsfile_CNP` loads the same secret into `TEST_BEARER_TOKEN`, so the AAT tests send
+  a token the copy accepts (the first, if there are several).
+- **Never set `JO_SECURITY_BEARER_TOKENS`** in AAT values or a Flux patch: an environment variable outranks the
+  mounted file.
+
+Add or rotate the tokens (one value, comma-separated if several; never commit or paste them anywhere shared):
+
+```bash
+az keyvault secret set --vault-name ctam-aat --name jomockapi-bearer-tokens --value "$NEW_TOKENS" -o none
+kubectl -n ctam rollout restart deployment ctam-jomockapi-java     # a pod reads the mounted value at start-up
+```
+
+#### Checking an AAT copy
+
+From the HMCTS network:
+
+```bash
+H=http://ctam-jomockapi-aat.service.core-compute-aat.internal
+curl -s $H/api/v1/healthcheck                                                                           # {"status":"ok"}
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer local-dev-token' $H/api/v1/reference_data/genders  # 401
+TEST_URL=$H TEST_BEARER_TOKEN="$AAT_TOKEN" ./gradlew smoke                                               # token read from the vault by you
+npx newman run postman/ctam-jomockapi.postman_collection.json -e postman/ctam-jomockapi.postman_environment.json \
+  --env-var baseUrl=$H --env-var bearerToken="$AAT_TOKEN"
+```
+
+There is no committed AAT Postman environment, because its token must not be committed. Checking the pod's secret
+mount and environment is covered by the rollout checklist, step 6.
 
 ### Running the deployed-copy tests yourself
 
@@ -410,7 +483,10 @@ TEST_URL=http://localhost:8080 TEST_BEARER_TOKEN=local-dev-token ./gradlew smoke
 
 ### Before the first Jenkins build (outside this repository)
 
-Preview needs no Key Vault, managed identity or Terraform.
+Preview needs no Key Vault, managed identity or Terraform. AAT needs the Key Vault secret, the Flux namespace with
+workload identity, the default branch renamed to `master`, and a Flux release. These steps are listed in order in
+[`specs/015-aat-deployment-key-vault/rollout-checklist.md`](specs/015-aat-deployment-key-vault/rollout-checklist.md).
+The vault `ctam-aat` and the identity `ctam-aat-mi` already exist (`hmcts/ctam-shared-infrastructure`).
 
 
 | Prerequisite | Usually done by |

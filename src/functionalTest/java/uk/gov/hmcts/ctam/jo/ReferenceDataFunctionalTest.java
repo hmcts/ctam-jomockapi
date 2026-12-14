@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -13,6 +14,7 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.ctam.jo.testsupport.ReferenceDataHttp;
+import uk.gov.hmcts.ctam.jo.testsupport.TestTarget;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -191,12 +193,18 @@ class ReferenceDataFunctionalTest {
             assertUnauthorized(http.send(HttpMethod.valueOf(method), path, null));
         }
 
-        // "Bearer test-token " (trailing space) is not listed: RFC 9110 §5.5 excludes trailing whitespace from a
-        // field value, so Tomcat delivers exactly "Bearer test-token". The filter's unit test covers that case;
-        // here, whitespace that survives HTTP parsing is used instead.
+        // The near-misses are built from the token the target copy accepts (TestTarget), so against a deployed copy
+        // they still test the real token with extra whitespace or trailing junk. "Bearer <token> " (trailing space)
+        // is not listed: RFC 9110 §5.5 excludes trailing whitespace from a field value, so Tomcat delivers exactly
+        // "Bearer <token>". The filter's unit test covers that case; here, whitespace that survives HTTP parsing is
+        // used instead.
+        static List<String> ac011InvalidCredentials() {
+            return List.of("Basic dGVzdA==", "Bearer", "Bearer ", "Bearer wrong", "Bearer  " + TestTarget.token(),
+                TestTarget.bearerToken() + " x");
+        }
+
         @ParameterizedTest
-        @ValueSource(strings = {"Basic dGVzdA==", "Bearer", "Bearer ", "Bearer wrong", "Bearer  test-token",
-            "Bearer test-token x"})
+        @MethodSource("ac011InvalidCredentials")
         void ac011InvalidCredentialsAreRejectedOnBothRoutes(String authorization) {
             assertUnauthorized(http.send(HttpMethod.GET, APPOINTMENT_TITLES, authorization));
             assertUnauthorized(http.send(HttpMethod.GET, APPOINTMENT_TITLES + "/70", authorization));

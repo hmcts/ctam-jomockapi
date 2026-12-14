@@ -1,14 +1,18 @@
 #!groovy
 
-// The HMCTS shared Java pipeline (specs/014-jenkins-preview-deployment).
+// The HMCTS shared Java pipeline (specs/014-jenkins-preview-deployment, specs/015-aat-deployment-key-vault).
 //
-// Only pull requests are built, checked and deployed, to the preview environment: the library treats only a branch
-// named `master` as a route to live (AAT, then production), and this repository's default branch is `main`, where
-// Jenkins does nothing and GitHub Actions is the gate (014 research R-2; AAT and beyond are deferred item DF-12).
-//
-// After deploying, the pipeline sets TEST_URL to the preview address and runs `./gradlew smoke` and then
-// `./gradlew functional`. The preview release is removed at the end of the run unless the pull request is labelled
+// Pull requests are built, checked and deployed to preview, where `./gradlew smoke` and `./gradlew functional` run
+// against the copy. The preview release is removed at the end of the run unless the pull request is labelled
 // `enable_keep_helm`.
+//
+// `master` is the route to live. The library treats only a branch named exactly `master` that way (015 research
+// R-7). After the same build and checks, it installs a temporary copy in AAT (release ctam-jomockapi-staging),
+// runs smoke and functional against it, removes it, publishes the chart and tags the image for production. The
+// long-lived AAT copy is run by Flux (cnp-flux-config, specs/015-aat-deployment-key-vault/rollout-checklist.md).
+// Production is deferred item DF-13: nothing here deploys it.
+//
+// In both cases the pipeline sets TEST_URL to the copy's address.
 
 @Library("Infrastructure@2.13.5") _
 
@@ -16,13 +20,41 @@ def type = "java"
 def product = "ctam"
 def component = "jomockapi"
 
-// The bearer token the preview copy accepts, defined once here (014 FR-003, FR-012; amended 2026-11-23). The library
-// substitutes it into charts/ctam-jomockapi/values.preview.template.yaml with envsubst, so the deployed copy and the
-// smoke and functional tests always share one value. Preview uses no Key Vault: a preview copy serves only synthetic
-// data, is reachable only on HMCTS's internal preview network, and is removed after each run. It must never be
-// local-dev-token or test-token (the smoke test checks that local-dev-token is refused). Shared environments will
-// hold their tokens in Key Vault instead (DF-12).
-env.TEST_BEARER_TOKEN = 'ctam-preview-token'
+// The bearer token the AAT copy accepts, read from Key Vault ctam-aat (015 FR-009). The copy reads the same secret
+// through its chart (charts/ctam-jomockapi/values.yaml), so the tests and the copy always share one value. The key
+// must stay in single quotes so that the library, not Groovy, substitutes ${env}.
+def secrets = [
+  'ctam-${env}': [
+    secret('jomockapi-bearer-tokens', 'TEST_BEARER_TOKEN')
+  ]
+]
+
+static LinkedHashMap<String, Object> secret(String secretName, String envVar) {
+  [$class     : 'AzureKeyVaultSecret',
+   secretType : 'Secret',
+   name       : secretName,
+   version    : '',
+   envVariable: envVar
+  ]
+}
+
+if (env.BRANCH_NAME != 'master') {
+  // The bearer token the preview copy accepts, defined once here (014 FR-003, FR-012; kept by 015 Clarifications
+  // 2026-12-04). The library substitutes it into charts/ctam-jomockapi/values.preview.template.yaml with envsubst, so
+  // the deployed copy and the smoke and functional tests always share one value. A preview copy serves only synthetic
+  // data, is reachable only on HMCTS's internal preview network and is removed after each run, and a pull request's
+  // code never holds the AAT token. It must never be local-dev-token or test-token (the smoke test checks that
+  // local-dev-token is refused).
+  //
+  // It is deliberately not set on `master`: if the vault load were ever skipped there, the tests fail at once
+  // ("TEST_BEARER_TOKEN is missing") instead of sending the preview token to AAT.
+  env.TEST_BEARER_TOKEN = 'ctam-preview-token'
+}
 
 withPipeline(type, product, component) {
+  if (env.BRANCH_NAME == 'master') {
+    // Only on `master`: a loaded vault secret overrides env.TEST_BEARER_TOKEN in every deploy and test stage,
+    // preview's included, so loading it on pull requests would replace the preview token (015 FR-010, research R-6).
+    loadVaultSecrets(secrets)
+  }
 }

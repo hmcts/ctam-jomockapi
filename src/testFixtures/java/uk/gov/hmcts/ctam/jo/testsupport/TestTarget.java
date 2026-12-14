@@ -1,5 +1,8 @@
 package uk.gov.hmcts.ctam.jo.testsupport;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * The copy of the service the full-context suites send their HTTP requests to, and the token they send. By default
  * that is the copy the test started on its random local port, with {@link TestTokens#TOKEN}. The deployed-copy Gradle
@@ -19,11 +22,17 @@ public final class TestTarget {
      */
     public static final String TOKEN_PROPERTY = "jo.test.token";
 
+    /**
+     * The system property holding every token the running copy accepts, comma-separated, as the deployed-copy tasks
+     * read them from {@code TEST_BEARER_TOKEN}.
+     */
+    public static final String TOKENS_PROPERTY = "jo.test.tokens";
+
     private TestTarget() {
     }
 
     /**
-     * The base address to call, with no trailing slash: {@link #BASE_URL_PROPERTY} when it is set and not blank,
+     * The base address to call, with no trailing slashes: {@link #BASE_URL_PROPERTY} when it is set and not blank,
      * otherwise {@code http://localhost:<localPort>}.
      */
     public static String baseUrl(int localPort) {
@@ -31,7 +40,7 @@ public final class TestTarget {
         if (configured == null) {
             return "http://localhost:" + localPort;
         }
-        return configured.endsWith("/") ? configured.substring(0, configured.length() - 1) : configured;
+        return configured.replaceAll("/+$", "");
     }
 
     /**
@@ -40,6 +49,18 @@ public final class TestTarget {
     public static String token() {
         String configured = configured(TOKEN_PROPERTY);
         return configured == null ? TestTokens.TOKEN : configured;
+    }
+
+    /**
+     * Every token the target copy accepts: the non-blank entries of {@link #TOKENS_PROPERTY} when it is set and not
+     * blank, otherwise just {@link #token()}.
+     */
+    public static List<String> tokens() {
+        String configured = configured(TOKENS_PROPERTY);
+        if (configured == null) {
+            return List.of(token());
+        }
+        return Arrays.stream(configured.split(",")).map(String::trim).filter(entry -> !entry.isEmpty()).toList();
     }
 
     /**

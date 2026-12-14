@@ -8,7 +8,8 @@ package uk.gov.hmcts.ctam.jo.config;
 public final class ApiPaths {
 
     /**
-     * The healthcheck. The authentication and correlation-ID filters exempt exactly this path.
+     * The healthcheck. The authentication filter exempts it, and the correlation-ID filter exempts it and
+     * {@link #PLATFORM_HEALTH}.
      */
     public static final String HEALTHCHECK = "/api/v1/healthcheck";
 

@@ -137,7 +137,9 @@ def deployedCopyTask = { String taskName, String suiteName, String taskDescripti
         doFirst {
             def testUrl = System.getenv('TEST_URL')?.trim()
             // The first non-blank entry, so a stray comma can't leave the tests silently using the in-process token.
-            def token = System.getenv('TEST_BEARER_TOKEN')?.split(',')?.collect { it.trim() }?.find { it }
+            // Every entry is passed as well, so the smoke test can check that none is the local development token.
+            def tokens = System.getenv('TEST_BEARER_TOKEN')?.split(',')?.collect { it.trim() }?.findAll { it } ?: []
+            def token = tokens ? tokens.first() : null
             def missing = [TEST_URL: testUrl, TEST_BEARER_TOKEN: token].findAll { name, value -> !value }.keySet()
             if (missing) {
                 throw new GradleException("${taskName} tests a running copy of the service and needs TEST_URL and "
@@ -145,6 +147,7 @@ def deployedCopyTask = { String taskName, String suiteName, String taskDescripti
             }
             systemProperty 'jo.test.base-url', testUrl
             systemProperty 'jo.test.token', token
+            systemProperty 'jo.test.tokens', tokens.join(',')
         }
     }
 }

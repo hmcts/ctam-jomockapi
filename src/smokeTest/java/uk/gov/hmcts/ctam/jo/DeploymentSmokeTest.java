@@ -13,6 +13,7 @@ import uk.gov.hmcts.ctam.jo.testsupport.JsonTrees;
 import uk.gov.hmcts.ctam.jo.testsupport.TestTarget;
 
 import java.net.URI;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
@@ -75,8 +76,16 @@ class DeploymentSmokeTest {
 
     @Test
     void localDevelopmentTokenIsRefused() {
-        assumeFalse(LOCAL_DEVELOPMENT_TOKEN.equals(TestTarget.token()),
-                    "the configured token is the local development token");
+        // A local copy run by hand accepts only the local development token, so there is nothing to check. A copy
+        // given other tokens as well (a deployed one, whose tokens come from Key Vault) must never accept it: say so
+        // plainly instead of failing on the status code (015 FR-003).
+        List<String> tokens = TestTarget.tokens();
+        assumeFalse(tokens.equals(List.of(LOCAL_DEVELOPMENT_TOKEN)),
+                    "the copy accepts only the local development token");
+        assertThat(tokens)
+                .as("the copy's tokens (TEST_BEARER_TOKEN) include the local development token, "
+                        + "which a deployed copy must never accept")
+                .doesNotContain(LOCAL_DEVELOPMENT_TOKEN);
 
         assertThat(get(APPOINTMENT_TITLES, LOCAL_DEVELOPMENT_TOKEN).getStatusCode().value()).isEqualTo(401);
     }
