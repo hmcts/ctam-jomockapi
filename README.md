@@ -104,6 +104,20 @@ npx newman run postman/ctam-jomockapi.postman_collection.json \
   --env-var baseUrl=https://ctam-jomockapi-pr-<N>.preview.platform.hmcts.net
 ```
 
+There are environments for each deployed copy, all with the same variables:
+
+| Environment file | `baseUrl` | `bearerToken` |
+|---|---|---|
+| `ctam-jomockapi.postman_environment.json` | `http://localhost:8080` | `local-dev-token` |
+| `ctam-jomockapi.preview.postman_environment.json` | `https://ctam-jomockapi-pr-<N>.preview.platform.hmcts.net`: replace `<N>` | the preview token |
+| `ctam-jomockapi.aat.postman_environment.json` | `http://ctam-jomockapi-aat.service.core-compute-aat.internal` | empty: pass it |
+| `ctam-jomockapi.prod.postman_environment.json` | `http://ctam-jomockapi-prod.service.core-compute-prod.internal` (HMCTS naming; production isn't deployed yet, DF-13) | empty: pass it |
+
+The AAT and prod tokens are in Key Vault (`ctam-aat`, `ctam-prod`) and are never committed, so pass them with
+`--env-var bearerToken="$TOKEN"` (see [Checking an AAT copy](#checking-an-aat-copy)). Before each request the collection
+checks that `baseUrl` is set and has no `<N>` placeholder, and that `bearerToken` isn't empty when the request needs
+it. If not, the request fails with a message saying which value to pass, instead of a confusing `401` or address error.
+
 Swagger UI is available at `http://localhost:8080/swagger-ui/index.html`, and the
 raw OpenAPI document at `http://localhost:8080/v3/api-docs`.
 
@@ -487,12 +501,12 @@ curl -s $H/api/v1/healthcheck                                                   
 curl -s $H/info                                                                                         # the commit it runs
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer local-dev-token' $H/api/v1/reference_data/genders  # 401
 TEST_URL=$H TEST_BEARER_TOKEN="$AAT_TOKEN" ./gradlew smoke                                               # token read from the vault by you
-npx newman run postman/ctam-jomockapi.postman_collection.json -e postman/ctam-jomockapi.postman_environment.json \
-  --env-var baseUrl=$H --env-var bearerToken="$AAT_TOKEN"
+npx newman run postman/ctam-jomockapi.postman_collection.json -e postman/ctam-jomockapi.aat.postman_environment.json \
+  --env-var bearerToken="$AAT_TOKEN"
 ```
 
-There is no committed AAT Postman environment, because its token must not be committed. Checking the pod's secret
-mount and environment is covered by the rollout checklist, step 6.
+The AAT Postman environment holds the address but no token, because the token must not be committed. Checking the
+pod's secret mount and environment is covered by the rollout checklist, step 6.
 
 ### Running the deployed-copy tests yourself
 

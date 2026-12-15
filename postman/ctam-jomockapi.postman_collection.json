@@ -4,6 +4,27 @@
     "description": "Postman collection for the JO Mock API (ctam-jomockapi), per constitution Principle XVII.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Fail fast when the chosen environment has not been filled in. The preview environment's baseUrl holds a",
+          "// <N> placeholder (one copy per pull request), and the AAT and prod environments leave bearerToken empty",
+          "// because their tokens live in Key Vault and are never committed: pass them with --env-var.",
+          "const baseUrl = pm.variables.get('baseUrl');",
+          "if (!baseUrl || baseUrl.indexOf('<') !== -1) {",
+          "    throw new Error('baseUrl is not set (it is \"' + baseUrl + '\"). Pass it with --env-var baseUrl=https://...');",
+          "}",
+          "const authorization = pm.request.headers.get('Authorization');",
+          "if (authorization && authorization.indexOf('{{bearerToken}}') !== -1 && !pm.variables.get('bearerToken')) {",
+          "    throw new Error('bearerToken is empty, and this request needs an accepted token. Pass it with --env-var bearerToken=\"$TOKEN\"');",
+          "}"
+        ]
+      }
+    }
+  ],
   "item": [
     {
       "name": "Health and platform",
