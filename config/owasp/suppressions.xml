@@ -7,4 +7,19 @@
   and when it should be revisited. Findings are never ignored silently.
 -->
 <suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress>
+        <notes><![CDATA[
+        False positive (CPE mismatch), added by 016 on 2026-12-15 after the Jenkins Security stage of PR #28 failed on
+        CVE-2026-42154 (CVSS 7.5). dependency-check maps Micrometer's Java registry
+        io.micrometer:micrometer-registry-prometheus to the Prometheus server product (cpe:/a:prometheus:prometheus) and
+        takes the jar's own version (1.17.x) as a Prometheus server version. CVE-2026-42154, like every CVE filed against
+        that CPE, is in the Prometheus server, a separate Go program (here: unvalidated snappy lengths on its remote-read
+        endpoint /api/v1/read, fixed in 3.5.3 and 3.11.3). This service does not run or embed the Prometheus server; the
+        registry only formats Micrometer metrics for GET /prometheus. Only that one wrong product match is suppressed for
+        this jar, so CVEs filed against Micrometer itself are still reported. Revisit if the jar is replaced or the NVD
+        CPE mapping changes; reviewed in PR #28.
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/io\.micrometer/micrometer-registry-prometheus@.*$</packageUrl>
+        <cpe>cpe:/a:prometheus:prometheus</cpe>
+    </suppress>
 </suppressions>
