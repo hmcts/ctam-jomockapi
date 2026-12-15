@@ -15,3 +15,6 @@ bin/
 
 # OS
 .DS_Store
+
+# Written by the HMCTS Jenkins pipeline before it builds; bootBuildInfo writes the real one
+src/main/resources/META-INF/build-info.properties

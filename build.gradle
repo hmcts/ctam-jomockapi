@@ -26,6 +26,18 @@ springBoot {
     buildInfo()
 }
 
+// The HMCTS Jenkins pipeline writes its own src/main/resources/META-INF/build-info.properties (version, build number,
+// commit, date) before it builds. bootBuildInfo's file, which GET /info reads, goes at the same path in the jar, so
+// drop the pipeline's copy; otherwise processResources fails on the duplicate entry.
+def pipelineBuildInfo = file('src/main/resources/META-INF/build-info.properties')
+tasks.named('processResources') {
+    filesMatching('META-INF/build-info.properties') { details ->
+        if (details.file == pipelineBuildInfo) {
+            details.exclude()
+        }
+    }
+}
+
 // build.time changes on every build. Ignore it when Gradle compares runtime classpaths, so the test suites stay up to
 // date when nothing else has changed; the jar still records the real time.
 normalization {
