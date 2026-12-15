@@ -199,6 +199,7 @@ Nothing a caller of the mock can observe changes: every route, response, status 
 
 - **FR-022**: This feature MUST NOT change any route, response, status code, header, error message or data the service serves, and MUST NOT change the OpenAPI document or the Postman artifacts' expectations, except for FR-024.
 - **FR-024**: The service MUST answer `GET /health` with `200` and exactly `{"status":"ok"}`, without a token and without a correlation ID, because the shared pipeline's post-deploy check calls that path (amended 2026-11-23, research R-15). It MUST appear in the OpenAPI document and the Postman collection, and `DeploymentSmokeTest` MUST check it on every preview run.
+  - *Superseded in part by 016 (2026-12-15)*: `/health` is now served by Spring Boot Actuator and answers `{"status":"UP"}` (016 FR-020). Its path, open access, correlation-ID exemption, OpenAPI and Postman entries and smoke check are unchanged.
 - **FR-023**: This feature MUST NOT change the GitHub Actions CI or CodeQL workflows.
 
 ### Key Entities

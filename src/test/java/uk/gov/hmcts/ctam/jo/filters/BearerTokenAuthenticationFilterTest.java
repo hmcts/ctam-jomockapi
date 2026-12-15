@@ -83,6 +83,18 @@ class BearerTokenAuthenticationFilterTest {
         assertThat(passedThrough).isTrue();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/health/liveness", "/health/readiness", "/info", "/prometheus"})
+    void doesNotFilterTheOperationalEndpointsWhateverTheToken(String path) throws Exception {
+        for (String authorization : new String[] {null, "Bearer wrong", "Bearer test-token"}) {
+            passedThrough.set(false);
+
+            filter.doFilter(request(path, authorization), new MockHttpServletResponse(), chain);
+
+            assertThat(passedThrough).as("%s with %s", path, authorization).isTrue();
+        }
+    }
+
     @Test
     void doesNotFilterApiDocs() throws Exception {
         filter.doFilter(request("/v3/api-docs", null), response, chain);

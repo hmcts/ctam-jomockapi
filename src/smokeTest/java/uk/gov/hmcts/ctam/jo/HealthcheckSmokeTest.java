@@ -35,6 +35,23 @@ class HealthcheckSmokeTest {
     }
 
     @Test
+    void healthEndpointsRespondWithinOneSecond() {
+        assertRespondsWithinOneSecond("/health");
+        assertRespondsWithinOneSecond("/health/liveness");
+        assertRespondsWithinOneSecond("/health/readiness");
+    }
+
+    @Test
+    void infoRespondsWithinOneSecond() {
+        assertRespondsWithinOneSecond("/info");
+    }
+
+    @Test
+    void prometheusRespondsWithinOneSecond() {
+        assertRespondsWithinOneSecond("/prometheus");
+    }
+
+    @Test
     void healthcheckAverageResponseTimeIsUnder100MillisAfterWarmUp() {
         String url = TestTarget.baseUrl(port) + "/api/v1/healthcheck";
         int warmUpCalls = 5;
@@ -53,5 +70,17 @@ class HealthcheckSmokeTest {
 
         double averageMillis = (double) totalMillis / measuredCalls;
         assertThat(averageMillis).isLessThan(100.0);
+    }
+
+    /**
+     * An operational endpoint answers 200 within the healthcheck's one-second limit (016 SC-004).
+     */
+    private void assertRespondsWithinOneSecond(String path) {
+        Instant start = Instant.now();
+
+        ResponseEntity<String> response = restTemplate.getForEntity(TestTarget.baseUrl(port) + path, String.class);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(1));
     }
 }

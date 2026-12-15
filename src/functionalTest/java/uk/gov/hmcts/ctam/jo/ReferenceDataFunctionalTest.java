@@ -219,11 +219,11 @@ class ReferenceDataFunctionalTest {
         }
 
         @Test
-        void platformHealthCheckNeedsNoTokenAndAnswersLikeTheHealthcheck() {
+        void platformHealthCheckNeedsNoTokenAndIsUp() {
             ResponseEntity<String> response = http.send(HttpMethod.GET, "/health", null);
 
             assertThat(response.getStatusCode().value()).isEqualTo(200);
-            assertThat(response.getBody()).isEqualTo("{\"status\":\"ok\"}");
+            assertThat(response.getBody()).isEqualTo("{\"status\":\"UP\"}");
             assertThat(response.getHeaders().containsHeader("X-Correlation-Id")).isFalse();
         }
 

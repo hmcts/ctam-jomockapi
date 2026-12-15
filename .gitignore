@@ -10,6 +10,8 @@ build/
 
 # IDE
 .vscode/
+# Eclipse / VS Code Java build output
+bin/
 
 # OS
 .DS_Store

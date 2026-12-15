@@ -22,8 +22,9 @@ import static uk.gov.hmcts.ctam.jo.testsupport.ContractPaths.APPOINTMENT_TITLES;
 import static uk.gov.hmcts.ctam.jo.testsupport.ContractPaths.PEOPLE;
 
 /**
- * Checks that a copy of the service is up and serving: the health check answers, one reference-data route and one
- * People route answer with the token, and requests without a valid token are refused. It runs in-process in the
+ * Checks that a copy of the service is up and serving: the health checks and operational endpoints answer (016
+ * FR-018), one reference-data route and one People route answer with the token, and requests without a valid token
+ * are refused. It runs in-process in the
  * {@code smokeTest} suite and, through the {@code smoke} Gradle task, against the deployed copy at {@code TEST_URL}
  * (014 FR-016). It deliberately has no response-time limit: the latency guards stay in-process (014 EC-005).
  */
@@ -55,7 +56,7 @@ class DeploymentSmokeTest {
         ResponseEntity<String> response = get("/health", null);
 
         assertThat(response.getStatusCode().value()).isEqualTo(200);
-        assertThat(JsonTrees.parse(response.getBody()).get("status").asString()).isEqualTo("ok");
+        assertThat(JsonTrees.parse(response.getBody()).get("status").asString()).isEqualTo("UP");
     }
 
     @Test
@@ -67,6 +68,43 @@ class DeploymentSmokeTest {
     void peopleAreServed() {
         assertThat(get(PEOPLE + "?updated_since=2000-01-01", TestTarget.token()).getStatusCode().value())
                 .isEqualTo(200);
+    }
+
+    @Test
+    void livenessAndReadinessAreUp() {
+        // The standard HMCTS health paths (016 US4, FR-018).
+        for (String path : List.of("/health/liveness", "/health/readiness")) {
+            ResponseEntity<String> response = get(path, null);
+
+            assertThat(response.getStatusCode().value()).as(path).isEqualTo(200);
+            assertThat(JsonTrees.parse(response.getBody()).get("status").asString()).as(path).isEqualTo("UP");
+        }
+    }
+
+    @Test
+    void infoNamesTheBuild() {
+        // Operators read this to see which build a copy runs (016 US1, FR-018).
+        ResponseEntity<String> response = get("/info", null);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(JsonTrees.parse(response.getBody()).get("build").get("name").asString()).isEqualTo("ctam-jomockapi");
+    }
+
+    @Test
+    void prometheusServesMetrics() {
+        // The metrics a scraper would collect (016 US2, FR-018).
+        ResponseEntity<String> response = get("/prometheus", null);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(response.getBody()).contains("process_uptime_seconds");
+    }
+
+    @Test
+    void managementPathsAreNotExposed() {
+        // Nothing but the operational endpoints may be reachable on a deployed copy (016 FR-011, FR-018).
+        for (String path : List.of("/env", "/actuator", "/actuator/health", "/heapdump")) {
+            assertThat(get(path, null).getStatusCode().value()).as(path).isEqualTo(404);
+        }
     }
 
     @Test

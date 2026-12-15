@@ -36,9 +36,11 @@ breakdown.
 
 Implemented and covered by automated tests:
 
-- `GET /api/v1/healthcheck` (see `specs/001-healthcheck-api/`), and `GET /health`, the same response at the path
-  the HMCTS Jenkins pipeline checks after deploying (not part of the E-Links contract; see
-  `specs/014-jenkins-preview-deployment/`, FR-024)
+- `GET /api/v1/healthcheck` (see `specs/001-healthcheck-api/`), which the Kubernetes probes use
+- the HMCTS operational endpoints, unauthenticated and outside the E-Links contract: `GET /health`,
+  `/health/liveness` and `/health/readiness` (`{"status":"UP"}`), `GET /info` (build and git details) and
+  `GET /prometheus` (metrics). See [Operational endpoints](#operational-endpoints) and
+  `specs/016-platform-info-metrics/`
 - the Reference Data API for all eleven E-Links types, from appointment titles to ticket category
   types (see [Reference data](#reference-data) and `specs/002-reference-data-api/` to
   `specs/012-ticket-category-types-reference-data/`)
@@ -104,6 +106,32 @@ npx newman run postman/ctam-jomockapi.postman_collection.json \
 
 Swagger UI is available at `http://localhost:8080/swagger-ui/index.html`, and the
 raw OpenAPI document at `http://localhost:8080/v3/api-docs`.
+
+## Operational endpoints
+
+Served at the root, as in other HMCTS Spring Boot services, by Spring Boot Actuator with Micrometer's Prometheus
+registry (016). None needs a token, none gets a correlation ID, and each accepts only `GET`. The full contract is in
+`specs/016-platform-info-metrics/contracts/operational-endpoints.md`.
+
+| Path | Answers |
+|---|---|
+| `/health` | `{"status":"UP"}`, or `503` with `OUT_OF_SERVICE` or `DOWN`. The Jenkins pipeline polls it after deploying. Before 016 it answered `{"status":"ok"}` |
+| `/health/liveness` | `{"status":"UP"}`, or `503` `{"status":"DOWN"}` |
+| `/health/readiness` | `{"status":"UP"}`, or `503` `{"status":"OUT_OF_SERVICE"}` while starting or refusing traffic |
+| `/info` | `build` (name, artifact, group, version `0.0.1`, time) and `git` (branch, 7-character commit id, commit time), recorded when the jar is built |
+| `/prometheus` | JVM, process and HTTP request metrics in the Prometheus text format, every series labelled `application="ctam-jomockapi"` |
+
+```bash
+curl -s http://localhost:8080/info     # which commit is this copy running?
+```
+
+- Health reports only the service's own availability, as a status: no components, details, groups or disk checks.
+- The Kubernetes probes still use `/api/v1/healthcheck`, so the chart is unchanged.
+- Every other management endpoint is off: `/actuator`, `/env`, `/heapdump` and the rest return the ordinary `404`. An
+  endpoint is switched on by its `management.endpoint.<id>.access` setting in `application.yml`; the exposure list
+  alone can't keep one off.
+- Nothing scrapes `/prometheus` yet (016 DF-14). The chart's default Prometheus path is already `/prometheus`, so a
+  later change needs only `prometheus.enabled: true`.
 
 ## Reference data
 
@@ -395,8 +423,9 @@ in order.
 dependency check, and deploys nothing. The nightly Jenkins folder only discovers `master`.
 
 **The chart**: raise `version` in `charts/ctam-jomockapi/Chart.yaml` in every pull request that changes the chart (the
-pipeline enforces it). Probes use `/api/v1/healthcheck` (there is no Actuator). After deploying, the pipeline itself
-polls `GET /health` (its library hard-codes that path), which answers the same way.
+pipeline enforces it). Probes use `/api/v1/healthcheck`, not the chart's default `/health/liveness` and
+`/health/readiness`. After deploying, the pipeline itself polls `GET /health` (its library hard-codes that path), which
+answers `{"status":"UP"}`.
 
 ### Bearer tokens by environment
 
@@ -455,6 +484,7 @@ From the HMCTS network:
 ```bash
 H=http://ctam-jomockapi-aat.service.core-compute-aat.internal
 curl -s $H/api/v1/healthcheck                                                                           # {"status":"ok"}
+curl -s $H/info                                                                                         # the commit it runs
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer local-dev-token' $H/api/v1/reference_data/genders  # 401
 TEST_URL=$H TEST_BEARER_TOKEN="$AAT_TOKEN" ./gradlew smoke                                               # token read from the vault by you
 npx newman run postman/ctam-jomockapi.postman_collection.json -e postman/ctam-jomockapi.postman_environment.json \
@@ -475,8 +505,9 @@ TEST_URL=http://localhost:8080 TEST_BEARER_TOKEN=local-dev-token ./gradlew smoke
 
 - `TEST_URL`: the copy's address (a trailing `/` is fine). `TEST_BEARER_TOKEN`: an accepted token; if it holds
   several comma-separated tokens, the first is used. Both are required: without them the tasks fail at once.
-- `smoke` runs `DeploymentSmokeTest`: both health checks, one reference-data route, one People route, `401` without a
-  token, and `401` for `local-dev-token` (skipped when that is the token you supplied). It has no time limits.
+- `smoke` runs `DeploymentSmokeTest`: the health checks and operational endpoints, `404` for other management paths,
+  one reference-data route, one People route, `401` without a token, and `401` for `local-dev-token` (skipped when
+  that is the token you supplied). It has no time limits.
 - `functional` runs every functional scenario. Scenarios that can only run in-process are tagged
   `in-process-only` and excluded: currently **none**.
 - Results: `build/test-results/smoke/` and `build/test-results/functional/`.

@@ -8,17 +8,42 @@ package uk.gov.hmcts.ctam.jo.config;
 public final class ApiPaths {
 
     /**
-     * The healthcheck. The authentication filter exempts it, and the correlation-ID filter exempts it and
-     * {@link #PLATFORM_HEALTH}.
+     * The healthcheck, served by {@code HealthcheckController} and used by the Kubernetes probes. The authentication
+     * filter exempts it, and the correlation-ID filter exempts it and the operational paths below.
      */
     public static final String HEALTHCHECK = "/api/v1/healthcheck";
 
     /**
-     * The platform health check: the same response as {@link #HEALTHCHECK}, at the path the HMCTS Jenkins pipeline
-     * calls after every preview deploy (its library hard-codes {@code /health}; 014 research R-15). It is outside
-     * {@code /api/}, so it is unauthenticated, and the correlation-ID filter exempts it as it does the healthcheck.
+     * The platform health check, at the path the HMCTS Jenkins pipeline calls after every deploy (its library
+     * hard-codes {@code /health}; 014 research R-15). From 016 the management framework serves it, answering
+     * {@code {"status":"UP"}} (016 research R-3). It is outside {@code /api/}, so it is unauthenticated, and the
+     * correlation-ID filter exempts it.
      */
     public static final String PLATFORM_HEALTH = "/health";
+
+    /**
+     * Liveness: whether the application is running correctly. Served by the management framework (016 FR-020),
+     * unauthenticated and exempt from correlation IDs.
+     */
+    public static final String HEALTH_LIVENESS = "/health/liveness";
+
+    /**
+     * Readiness: whether the application is accepting traffic. Served by the management framework (016 FR-020),
+     * unauthenticated and exempt from correlation IDs.
+     */
+    public static final String HEALTH_READINESS = "/health/readiness";
+
+    /**
+     * Build and git details recorded in the jar. Served by the management framework (016 FR-001), unauthenticated
+     * and exempt from correlation IDs.
+     */
+    public static final String INFO = "/info";
+
+    /**
+     * Prometheus metrics, at the HMCTS {@code java} chart's default path. Served by the management framework
+     * (016 FR-004), unauthenticated and exempt from correlation IDs.
+     */
+    public static final String PROMETHEUS = "/prometheus";
 
     /**
      * The reference-data route prefix, for both the collection and the single-record route.

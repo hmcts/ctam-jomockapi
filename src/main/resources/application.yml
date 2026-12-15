@@ -9,6 +9,51 @@ server:
     include-stacktrace: never
     include-message: never
 
+# Operational endpoints at the root, as the HMCTS Spring Boot template and java chart expect (016 research R-2).
+# Every management endpoint is off unless its access is set below. Access is the switch: an empty exposure list
+# falls back to the framework's default (health), so exposure alone can't keep an endpoint off.
+management:
+  endpoints:
+    access:
+      default: none
+    web:
+      base-path: /
+      exposure:
+        include: health, info, prometheus
+  endpoint:
+    health:
+      # /health, /health/liveness and /health/readiness (016 US4). /health replaces HealthcheckController's
+      # mapping there (research R-3).
+      access: read-only
+      # Status only, whoever calls (016 FR-022, research R-4).
+      show-details: never
+      show-components: never
+      # The liveness and readiness groups, at /health/liveness and /health/readiness (016 FR-020).
+      probes:
+        enabled: true
+    info:
+      # Build and git details (016 US1).
+      access: read-only
+    prometheus:
+      # Metrics in the Prometheus text format (016 US2).
+      access: read-only
+  health:
+    defaults:
+      # No disk-space, ping or other default check: health reflects only the service's own availability (016 FR-021).
+      enabled: false
+  info:
+    git:
+      # Branch, commit id and commit time only (016 FR-001, research R-7).
+      mode: simple
+  metrics:
+    tags:
+      # Every series carries application="ctam-jomockapi" (016 FR-006, research R-8).
+      application: ${spring.application.name}
+
+# Lists the operational endpoints in the OpenAPI document; OperationalOpenApiConfig completes them (016 FR-016, research R-10).
+springdoc:
+  show-actuator: true
+
 logging:
   structured:
     format:

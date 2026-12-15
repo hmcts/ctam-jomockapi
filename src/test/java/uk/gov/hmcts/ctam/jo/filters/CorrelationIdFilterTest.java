@@ -139,4 +139,25 @@ class CorrelationIdFilterTest {
 
         assertThat(response.getHeader(CorrelationIds.HEADER)).isNotNull();
     }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/health/liveness", "/health/readiness", "/info", "/prometheus"})
+    void skipsTheOperationalEndpoints(String path) throws Exception {
+        MockHttpServletRequest request = servletRequest(path);
+        request.addHeader(CorrelationIds.HEADER, "ignored");
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getHeader(CorrelationIds.HEADER)).isNull();
+        assertThat(request.getAttribute(CorrelationIds.ATTRIBUTE)).isNull();
+        assertThat(mdcDuringChain.get()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/health/anything", "/health/diskSpace", "/info/x", "/prometheus/x", "/actuator/health"})
+    void doesNotSkipOtherPathsBesideTheOperationalEndpoints(String path) throws Exception {
+        filter.doFilter(servletRequest(path), response, chain);
+
+        assertThat(response.getHeader(CorrelationIds.HEADER)).isNotNull();
+    }
 }
