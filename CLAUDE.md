@@ -21,7 +21,7 @@ A mock implementation of the **E-Links API** (Ministry of Justice / judiciary.uk
 - Every endpoint MUST have Postman artifacts in `postman/` (collection + environment, with test scripts and no hard-coded environment values), updated in the same feature (Principle XVII)
 - Gradle dependency locking is on: after changing dependencies, regenerate `gradle.lockfile` with `./gradlew dependencies --write-locks`
 
-The constitution is currently at **v1.13.0** (last amended 2026-10-16).
+The constitution is currently at **v1.14.0** (last amended 2026-12-16: Principle II now says health checks are served by Actuator at `/health`, `/health/liveness` and `/health/readiness`, status-only, with the probes on the `java` chart's defaults; provisional until reviewed in PR #28).
 
 If a change would conflict with the constitution, that's a blocker. Never work around it silently, and never amend the constitution on your own initiative. Instead:
 
