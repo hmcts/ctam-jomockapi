@@ -18,7 +18,8 @@ import static uk.gov.hmcts.ctam.jo.testsupport.JsonTrees.parse;
 
 /**
  * Asserts the generated {@code /v3/api-docs} against the contracts (Principle XVIII):
- * contracts/reference-data-api.md, and the healthcheck contract from specs/001-healthcheck-api.
+ * contracts/reference-data-api.md. The E-Links healthcheck (specs/001-healthcheck-api) is no longer served or
+ * documented (016 D-9).
  */
 @SpringBootTest(webEnvironment = RANDOM_PORT)
 @ActiveProfiles("test")
@@ -48,17 +49,8 @@ class ReferenceDataOpenApiContractTest {
     }
 
     @Test
-    void openApiDocumentsHealthcheckEndpointPerContract() {
-        JsonNode operation = root.path("paths").path("/api/v1/healthcheck").path("get");
-
-        assertThat(operation.path("summary").asString()).isEqualTo("Healthcheck");
-
-        JsonNode okResponse = operation.path("responses").path("200");
-        assertThat(okResponse.path("description").asString()).isEqualTo("Service is healthy");
-
-        JsonNode properties = schema(schemaRef(okResponse).replace("#/components/schemas/", "")).path("properties");
-        assertThat(properties.propertyNames()).containsExactly("status");
-        assertThat(properties.path("status").path("type").asString()).isEqualTo("string");
+    void openApiNoLongerDocumentsTheRemovedHealthcheck() {
+        assertThat(root.path("paths").has("/api/v1/healthcheck")).isFalse();
     }
 
     @Test

@@ -44,8 +44,8 @@ class ErrorShapeIntegrationTest {
     }
 
     @Test
-    void wrongMethodOnTheHealthcheckReturns405WithNullTraceId() throws Exception {
-        MockHttpServletResponse response = mockMvc.perform(post("/api/v1/healthcheck")).andReturn().getResponse();
+    void wrongMethodOnTheHealthCheckReturns405WithNullTraceId() throws Exception {
+        MockHttpServletResponse response = mockMvc.perform(post("/health")).andReturn().getResponse();
 
         assertThat(response.getStatus()).isEqualTo(405);
         JsonNode body = assertSharedShape(response, METHOD_NOT_ALLOWED);
@@ -73,14 +73,6 @@ class ErrorShapeIntegrationTest {
         assertThat(response.getStatus()).isEqualTo(406);
         JsonNode body = assertSharedShape(response, NOT_ACCEPTABLE);
         assertThat(body.get("traceId").asString()).isEqualTo(response.getHeader("X-Correlation-Id"));
-    }
-
-    @Test
-    void healthcheckSucceedsWithoutACorrelationIdHeader() throws Exception {
-        MockHttpServletResponse response = mockMvc.perform(get("/api/v1/healthcheck")).andReturn().getResponse();
-
-        assertThat(response.getStatus()).isEqualTo(200);
-        assertThat(response.getHeader("X-Correlation-Id")).isNull();
     }
 
     private JsonNode assertSharedShape(MockHttpServletResponse response, String message) throws Exception {

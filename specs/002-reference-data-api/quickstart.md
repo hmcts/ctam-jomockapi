@@ -61,7 +61,7 @@ AUTH='Authorization: Bearer local-dev-token'
 | 11 | `curl -si -H "$AUTH" $BASE/appointment_titles/` | `404`, resource not found | EC-002 |
 | 12 | `curl -si -H "$AUTH" -X POST $BASE/appointment_titles` | `405` in the shared error shape | EC-007 |
 | 13 | `curl -si -H "$AUTH" -H 'X-Correlation-Id: demo-123' $BASE/foo` | `400`, `traceId` = `demo-123`, and the response header echoes it | Principle XIV |
-| 14 | `curl -s http://localhost:8080/api/v1/healthcheck` | `{"status":"ok"}` with no token | AC-018 |
+| 14 | `curl -si http://localhost:8080/api/v1/healthcheck` | `401` like any other `/api/` path: the healthcheck was removed in 016 (D-9), superseding AC-018 | 016 D-9 |
 | 15 | `curl -si --path-as-is http://localhost:8080/%61pi/v1/reference_data/appointment_titles` | `401` (or a container `400`), **never** `200` | Principle XV (encoded-path bypass) |
 | 16 | `curl -si -H "$AUTH" -H 'Accept: text/plain' $BASE/appointment_titles` | `406`, JSON error body | EC-008 |
 

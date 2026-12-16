@@ -91,23 +91,24 @@ class OperationalOpenApiContractTest {
         "/health/liveness, Liveness, DOWN",
         "/health/readiness, Readiness, OUT_OF_SERVICE"
     })
-    void healthEndpointsAreDocumentedWithTheHealthcheckSchemaAndA503(String path, String summary,
-                                                                      String unavailable) {
+    void healthEndpointsAreDocumentedWithTheHealthResponseSchemaAndA503(String path, String summary,
+                                                                         String unavailable) {
         JsonNode item = root.path("paths").path(path);
         JsonNode operation = item.path("get");
-        String healthcheckSchema = root.path("paths").path("/api/v1/healthcheck").path("get").path("responses")
-                .path("200").path("content").path("application/json").path("schema").path("$ref").asString();
+        final String healthSchema = "#/components/schemas/HealthResponse";
+        JsonNode properties = root.path("components").path("schemas").path("HealthResponse").path("properties");
 
         assertThat(item.propertyNames()).containsExactly("get");
         assertPlatformOperation(operation, summary);
-        assertThat(healthcheckSchema).isEqualTo("#/components/schemas/HealthResponse");
+        assertThat(properties.propertyNames()).containsExactly("status");
+        assertThat(properties.path("status").path("type").asString()).isEqualTo("string");
 
         JsonNode up = operation.path("responses").path("200").path("content").path("application/json");
-        assertThat(up.path("schema").path("$ref").asString()).isEqualTo(healthcheckSchema);
+        assertThat(up.path("schema").path("$ref").asString()).isEqualTo(healthSchema);
         assertThat(up.path("example").path("status").asString()).isEqualTo("UP");
 
         JsonNode down = operation.path("responses").path("503").path("content").path("application/json");
-        assertThat(down.path("schema").path("$ref").asString()).isEqualTo(healthcheckSchema);
+        assertThat(down.path("schema").path("$ref").asString()).isEqualTo(healthSchema);
         assertThat(down.path("example").path("status").asString()).isEqualTo(unavailable);
     }
 

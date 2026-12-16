@@ -87,10 +87,6 @@ class HealthEndpointsIntegrationTest {
         assertStatus("/health/readiness", 503, "OUT_OF_SERVICE");
         assertStatus("/health", 503, "OUT_OF_SERVICE");
         assertStatus("/health/liveness", 200, "UP");
-        // The probes' healthcheck is not affected (SC-007).
-        MockHttpServletResponse healthcheck = perform(get("/api/v1/healthcheck"));
-        assertThat(healthcheck.getStatus()).isEqualTo(200);
-        assertThat(healthcheck.getContentAsString()).isEqualTo("{\"status\":\"ok\"}");
     }
 
     @Test

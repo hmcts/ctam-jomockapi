@@ -48,11 +48,11 @@ class HealthStatusOnlyAdviceTest {
 
     @Test
     void leavesEveryOtherBodyAsItIs() {
-        HealthResponse healthcheck = new HealthResponse("ok");
+        HealthResponse alreadyReduced = new HealthResponse("UP");
         ErrorResponse error = new ErrorResponse("Resource not found.", Instant.EPOCH, "trace-1");
         String text = "# HELP x";
 
-        assertThat(advice.beforeBodyWrite(healthcheck, null, null, null, null, null)).isSameAs(healthcheck);
+        assertThat(advice.beforeBodyWrite(alreadyReduced, null, null, null, null, null)).isSameAs(alreadyReduced);
         assertThat(advice.beforeBodyWrite(error, null, null, null, null, null)).isSameAs(error);
         assertThat(advice.beforeBodyWrite(text, null, null, null, null, null)).isSameAs(text);
         assertThat(advice.beforeBodyWrite(null, null, null, null, null, null)).isNull();

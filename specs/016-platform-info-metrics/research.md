@@ -63,7 +63,7 @@ would need chart and ingress changes).
 ## R-3 `/health` moves from the controller to the framework
 
 **Decision**: delete `HealthcheckController.platformHealth()`. Keep `ApiPaths.PLATFORM_HEALTH` (`/health`) as the
-constant the filters and tests use. `/api/v1/healthcheck` stays on the hand-rolled controller.
+constant the filters and tests use. `/api/v1/healthcheck` stays on the hand-rolled controller. *Superseded 2026-12-16 by amendment 3: `HealthcheckController` and `/api/v1/healthcheck` were removed (D-9).*
 
 **Findings**: with both the controller mapping and the framework endpoint on `/health`, the application started without
 complaint and the framework's handler mapping won (it is ordered before the controllers), so the controller method was
@@ -206,7 +206,7 @@ any `Authorization` header). The correlation filter stamped `X-Correlation-Id` o
 six keep their IDs, including `/health/anything` (R-5).
 
 **Existing behaviour kept**: errors on exempt paths (for example `POST /health`, `405`) have `traceId: null`, as
-`POST /health` and `POST /api/v1/healthcheck` do today.
+`POST /health` and `POST /api/v1/healthcheck` do today. (Since amendment 3, D-9, the second path is gone.)
 
 ## R-10 OpenAPI (FR-016)
 
@@ -264,6 +264,10 @@ shutdown.
 
 **Decision**: no chart change. The probes stay on `/api/v1/healthcheck` (user decision). The chart's
 `prometheus.path` default is already `/prometheus`, so DF-14 needs only `prometheus.enabled: true` later.
+
+*Superseded 2026-12-16 by amendment 3 (D-9)*: `/api/v1/healthcheck` was removed, so the chart (0.0.6) drops its three
+probe-path overrides and uses the `java` chart's defaults: readiness `/health/readiness`, liveness and start-up
+`/health/liveness`. Probe timings were never overridden and are unchanged.
 
 ## R-15 Existing tests and documents that change
 

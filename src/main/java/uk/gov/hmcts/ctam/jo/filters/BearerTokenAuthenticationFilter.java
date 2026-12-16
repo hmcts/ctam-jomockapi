@@ -12,7 +12,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import uk.gov.hmcts.ctam.jo.config.ApiPaths;
 import uk.gov.hmcts.ctam.jo.config.SecurityProperties;
 import uk.gov.hmcts.ctam.jo.exceptions.ErrorMessages;
 import uk.gov.hmcts.ctam.jo.exceptions.ErrorResponseFactory;
@@ -23,9 +22,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 /**
- * Simulated Bearer-token authentication for everything under {@code /api/} except the healthcheck. It runs
- * before routing, so unauthenticated callers cannot probe which routes exist (research R2, R3). The
- * exemption is a code constant, not configuration, so authentication cannot be switched off.
+ * Simulated Bearer-token authentication for everything under {@code /api/}, with no exemption: the health checks
+ * are outside {@code /api/} (016 D-9 removed the one route under it that was exempt). It runs before routing, so
+ * unauthenticated callers cannot probe which routes exist (research R2, R3). The protected prefix is a code constant,
+ * not configuration, so authentication cannot be switched off.
  */
 @Slf4j
 @Component
@@ -34,9 +34,6 @@ import java.security.MessageDigest;
 public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String PROTECTED_PREFIX = "/api/";
-
-    // A code constant, not configuration, so the exemption can't be widened by editing settings.
-    private static final String HEALTHCHECK_PATH = ApiPaths.HEALTHCHECK;
 
     private static final String BEARER_SCHEME = "Bearer";
 
@@ -47,7 +44,7 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = RequestPaths.path(request);
-        return !path.startsWith(PROTECTED_PREFIX) || HEALTHCHECK_PATH.equals(path);
+        return !path.startsWith(PROTECTED_PREFIX);
     }
 
     @Override

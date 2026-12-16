@@ -54,7 +54,7 @@ class OpenApiConfigTest {
     @Test
     void pathsOutsideReferenceDataAreLeftAlone() {
         Operation operation = new Operation();
-        OpenAPI openApi = document(ApiPaths.HEALTHCHECK, operation);
+        OpenAPI openApi = document(ApiPaths.PLATFORM_HEALTH, operation);
 
         customise(openApi, registry(WIDGETS));
 

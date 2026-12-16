@@ -33,7 +33,7 @@ class OperationalOpenApiConfigTest {
     @Test
     void documentWithoutOperationalPathsGetsNoPlatformTagAndLosesTheFrameworkTag() {
         OpenAPI openApi = new OpenAPI()
-                .paths(new Paths().addPathItem(ApiPaths.HEALTHCHECK, new PathItem().get(new Operation())))
+                .paths(new Paths().addPathItem(ApiPaths.PEOPLE, new PathItem().get(new Operation())))
                 .tags(new ArrayList<>(List.of(new Tag().name(OperationalOpenApiConfig.FRAMEWORK_TAG))));
 
         OperationalOpenApiConfig.customise(openApi);

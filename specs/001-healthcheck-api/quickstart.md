@@ -1,5 +1,7 @@
 # Quickstart: Healthcheck API
 
+> **Removed in 016.** `GET /api/v1/healthcheck` is no longer served: it was removed in 016 (contract deviation D-9, `specs/016-platform-info-metrics/spec.md`). The Spring Boot Actuator endpoints `/health`, `/health/liveness` and `/health/readiness` replace it. This document is kept as the record of feature 001.
+
 Validates that `GET /api/v1/healthcheck` works end-to-end once implemented per plan.md / contracts/healthcheck.md.
 
 ## Prerequisites

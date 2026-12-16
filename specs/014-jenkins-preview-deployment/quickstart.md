@@ -33,7 +33,7 @@ CI=true ./gradlew dependencyCheckAggregate --dry-run                            
 docker build -t ctam-jomockapi:local .
 docker run --rm ctam-jomockapi:local ls /opt/app                    # distroless: if there is no ls, inspect with `docker image inspect` / `docker save` instead
 docker run --rm -p 8080:8080 -e JO_SECURITY_BEARER_TOKENS=demo-token ctam-jomockapi:local
-curl -s localhost:8080/api/v1/healthcheck                      # {"status":"ok"}
+curl -s localhost:8080/health                                  # {"status":"UP"} (/api/v1/healthcheck was removed in 016, D-9)
 ```
 
 Expected: the service starts with the Application Insights agent present and no connection string. `/opt/app` holds only the jar, `applicationinsights.json` and the agent. No `joh-elinks-api`, `src` or `.gradle` in the image.
@@ -57,10 +57,10 @@ helm dependency update charts/ctam-jomockapi
 helm template ctam-jomockapi charts/ctam-jomockapi --set global.environment=aat \
   -f charts/ctam-jomockapi/values.yaml \
   -f <(TEST_BEARER_TOKEN=demo-token IMAGE_NAME=img SERVICE_FQDN=host envsubst < charts/ctam-jomockapi/values.preview.template.yaml) \
-  | grep -E 'containerPort|/api/v1/healthcheck|JO_SECURITY_BEARER_TOKENS|keyvault|secrets-store'
+  | grep -E 'containerPort|/health/|JO_SECURITY_BEARER_TOKENS|keyvault|secrets-store'
 ```
 
-Expected: port 8080; readiness, liveness and startup probes on `/api/v1/healthcheck`; `JO_SECURITY_BEARER_TOKENS` set to `demo-token`; no Key Vault or secrets-store volume (research R-14).
+Expected: port 8080; readiness probe on `/health/readiness`, liveness and startup probes on `/health/liveness` (the `java` chart's defaults since 016, D-9; before that all three used `/api/v1/healthcheck`); `JO_SECURITY_BEARER_TOKENS` set to `demo-token`; no Key Vault or secrets-store volume (research R-14).
 
 ## 6. First pull request on Jenkins (US1, US2, US3)
 

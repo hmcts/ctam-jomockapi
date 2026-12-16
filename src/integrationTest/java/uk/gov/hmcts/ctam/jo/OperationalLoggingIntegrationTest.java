@@ -14,8 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /**
- * Polling the operational endpoints writes no log line, as polling the healthcheck never has (016 FR-015, EC-006,
- * EC-009).
+ * Polling the operational endpoints writes no log line (016 FR-015, EC-006, EC-009).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -26,8 +25,7 @@ class OperationalLoggingIntegrationTest {
     /**
      * Every operational endpoint.
      */
-    private static final String[] POLLED = {"/api/v1/healthcheck", "/health", "/health/liveness", "/health/readiness",
-        "/info", "/prometheus"};
+    private static final String[] POLLED = {"/health", "/health/liveness", "/health/readiness", "/info", "/prometheus"};
 
     @Autowired
     private MockMvc mockMvc;

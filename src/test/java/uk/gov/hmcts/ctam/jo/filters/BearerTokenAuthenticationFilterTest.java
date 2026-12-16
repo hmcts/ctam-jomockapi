@@ -70,10 +70,11 @@ class BearerTokenAuthenticationFilterTest {
     }
 
     @Test
-    void exemptsTheHealthcheck() throws Exception {
+    void protectsTheRemovedHealthcheckPathLikeAnyOtherApiPath() throws Exception {
+        // /api/v1/healthcheck was the one exempt path under /api/; it was removed (016 D-9), so nothing is exempt.
         filter.doFilter(request("/api/v1/healthcheck", null), response, chain);
 
-        assertThat(passedThrough).isTrue();
+        assertRejected();
     }
 
     @Test
@@ -107,13 +108,6 @@ class BearerTokenAuthenticationFilterTest {
         filter.doFilter(request("/swagger-ui/index.html", null), response, chain);
 
         assertThat(passedThrough).isTrue();
-    }
-
-    @Test
-    void protectsPathsThatOnlyStartWithTheHealthcheck() throws Exception {
-        filter.doFilter(request("/api/v1/healthcheck/extra", null), response, chain);
-
-        assertRejected();
     }
 
     @Test

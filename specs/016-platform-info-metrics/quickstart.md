@@ -35,7 +35,7 @@ curl -i $B/health/readiness       # 200, {"status":"UP"}
 curl -s $B/info                   # build (name ctam-jomockapi, version 0.0.1, …) and git (branch, 7-character commit id, time)
 git rev-parse --short=7 HEAD      # same as git.commit.id
 curl -s $B/prometheus | grep -E '^(jvm_memory_used_bytes|process_uptime_seconds|http_server_requests_seconds_count)' | head
-curl -s $B/api/v1/healthcheck     # {"status":"ok"}, unchanged
+curl -s -o /dev/null -w '%{http_code}\n' $B/api/v1/healthcheck   # 401: removed (D-9), now an ordinary /api/ path
 ```
 
 ## 4. Check that nothing else is exposed

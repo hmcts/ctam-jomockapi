@@ -88,7 +88,7 @@ After a pull request's checks pass, Jenkins packages the service and deploys it 
 **Acceptance Scenarios**:
 
 1. **Given** a pull request whose checks pass, **When** the pipeline reaches deployment, **Then** the service is deployed to the preview environment under the name `ctam-jomockapi` for that pull request and becomes ready.
-2. **Given** the preview copy is deployed, **When** anyone calls `GET /api/v1/healthcheck` without credentials, **Then** it returns `200` with `{"status": "ok"}`, exactly as locally.
+2. **Given** the preview copy is deployed, **When** anyone calls `GET /api/v1/healthcheck` without credentials, **Then** it returns `200` with `{"status": "ok"}`, exactly as locally. *Superseded by 016 amendment 3 (2026-12-16, contract deviation D-9): `/api/v1/healthcheck` was removed; check `GET /health` (`{"status":"UP"}`) instead.*
 3. **Given** the preview copy is deployed, **When** a caller sends a request with the preview token defined in the pipeline, **Then** it is accepted; **When** the caller sends the local development token `local-dev-token`, **Then** it is refused with `401`.
 4. **Given** the preview copy is deployed, **When** the platform checks whether it is alive and ready, **Then** it uses the existing health-check route, not a separate health framework (Constitution Principle II).
 5. **Given** the preview copy is deployed, **When** a caller opens the Swagger UI or the OpenAPI document, **Then** both are served, as locally (Principle XVIII).
@@ -177,7 +177,7 @@ Nothing a caller of the mock can observe changes: every route, response, status 
 **Deployment**
 
 - **FR-010**: The repository MUST contain a deployment chart for the service, built on the standard HMCTS Java chart, that deploys it to the preview environment under the name `ctam-jomockapi`.
-- **FR-011**: The chart MUST direct the platform's liveness, readiness and start-up checks to the existing `GET /api/v1/healthcheck` route and send traffic to port 8080. It MUST NOT require a health framework the service does not have (Principle II).
+- **FR-011**: The chart MUST direct the platform's liveness, readiness and start-up checks to the existing `GET /api/v1/healthcheck` route and send traffic to port 8080. It MUST NOT require a health framework the service does not have (Principle II). *Superseded by 016 amendment 3 (2026-12-16, contract deviation D-9): `/api/v1/healthcheck` was removed, and the probes use the `java` chart's defaults, `/health/readiness` and `/health/liveness`, served by Actuator since 016.*
 - **FR-012**: The preview values MUST supply the bearer tokens to the service from the pipeline's preview token (FR-003), as `JO_SECURITY_BEARER_TOKENS`, so the deployed service never accepts `local-dev-token` (EC-003). The chart MUST NOT depend on a Key Vault, a managed identity or any other resource outside the repository for preview (amended 2026-11-23).
 - **FR-013**: The chart MUST NOT change any other application setting from its default (People fixture, reference date, reference-data types), so a preview copy serves exactly the shipped synthetic data.
 - **FR-014**: The deployment MUST NOT expose the service more widely than HMCTS's standard preview arrangement does.

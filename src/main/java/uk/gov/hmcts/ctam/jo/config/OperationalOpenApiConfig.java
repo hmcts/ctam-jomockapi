@@ -48,8 +48,7 @@ public class OperationalOpenApiConfig {
     private static final String SCHEMAS = "#/components/schemas/";
 
     /**
-     * How each framework-served path is documented. {@code /api/v1/healthcheck} is a controller route and keeps its
-     * own documentation.
+     * How each framework-served path is documented.
      */
     private static final Map<String, Consumer<Operation>> DOCUMENTERS = Map.of(
             ApiPaths.PLATFORM_HEALTH, operation -> documentHealth(operation, "Platform health check",

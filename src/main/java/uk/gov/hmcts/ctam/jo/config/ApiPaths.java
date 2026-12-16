@@ -8,12 +8,6 @@ package uk.gov.hmcts.ctam.jo.config;
 public final class ApiPaths {
 
     /**
-     * The healthcheck, served by {@code HealthcheckController} and used by the Kubernetes probes. The authentication
-     * filter exempts it, and the correlation-ID filter exempts it and the operational paths below.
-     */
-    public static final String HEALTHCHECK = "/api/v1/healthcheck";
-
-    /**
      * The platform health check, at the path the HMCTS Jenkins pipeline calls after every deploy (its library
      * hard-codes {@code /health}; 014 research R-15). From 016 the management framework serves it, answering
      * {@code {"status":"UP"}} (016 research R-3). It is outside {@code /api/}, so it is unauthenticated, and the

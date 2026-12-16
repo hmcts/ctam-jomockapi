@@ -36,11 +36,11 @@ breakdown.
 
 Implemented and covered by automated tests:
 
-- `GET /api/v1/healthcheck` (see `specs/001-healthcheck-api/`), which the Kubernetes probes use
 - the HMCTS operational endpoints, unauthenticated and outside the E-Links contract: `GET /health`,
-  `/health/liveness` and `/health/readiness` (`{"status":"UP"}`), `GET /info` (build and git details) and
-  `GET /prometheus` (metrics). See [Operational endpoints](#operational-endpoints) and
-  `specs/016-platform-info-metrics/`
+  `/health/liveness` and `/health/readiness` (`{"status":"UP"}`), which the Kubernetes probes use, `GET /info` (build
+  and git details) and `GET /prometheus` (metrics). See [Operational endpoints](#operational-endpoints) and
+  `specs/016-platform-info-metrics/`. The E-Links healthcheck `GET /api/v1/healthcheck` (001) was removed in 016
+  (contract deviation D-9): these endpoints replace it
 - the Reference Data API for all eleven E-Links types, from appointment titles to ticket category
   types (see [Reference data](#reference-data) and `specs/002-reference-data-api/` to
   `specs/012-ticket-category-types-reference-data/`)
@@ -81,7 +81,7 @@ so it can be started independently and exercised by any HTTP client.
 Once it's running, verify it directly:
 
 ```bash
-curl -i http://localhost:8080/api/v1/healthcheck
+curl -i http://localhost:8080/health
 ```
 
 Or exercise it with the checked-in Postman collection (`postman/`), which has a request
@@ -140,7 +140,9 @@ curl -s http://localhost:8080/info     # which commit is this copy running?
 ```
 
 - Health reports only the service's own availability, as a status: no components, details, groups or disk checks.
-- The Kubernetes probes still use `/api/v1/healthcheck`, so the chart is unchanged.
+- The Kubernetes probes use the chart's defaults: `/health/readiness` for readiness, `/health/liveness` for liveness
+  and start-up. `/api/v1/healthcheck` was removed (016, contract deviation D-9); it's now an ordinary `/api/` path, so
+  it gets `401` without a token and `404` with one.
 - Every other management endpoint is off: `/actuator`, `/env`, `/heapdump` and the rest return the ordinary `404`. An
   endpoint is switched on by its `management.endpoint.<id>.access` setting in `application.yml`; the exposure list
   alone can't keep one off.
@@ -234,7 +236,8 @@ curl -i http://localhost:8080/api/v1/reference_data/appointment_titles/70 \
 
 ### Authentication
 
-Every route under `/api/` needs an `Authorization: Bearer <token>` header, except the healthcheck.
+Every route under `/api/` needs an `Authorization: Bearer <token>` header, with no exceptions. The health checks are
+outside `/api/` and need no token.
 A missing or wrong token gets `401` with `WWW-Authenticate: Bearer`.
 
 - The default token, `local-dev-token`, is **not a secret**. It exists for local development and
@@ -437,8 +440,7 @@ in order.
 dependency check, and deploys nothing. The nightly Jenkins folder only discovers `master`.
 
 **The chart**: raise `version` in `charts/ctam-jomockapi/Chart.yaml` in every pull request that changes the chart (the
-pipeline enforces it). Probes use `/api/v1/healthcheck`, not the chart's default `/health/liveness` and
-`/health/readiness`. After deploying, the pipeline itself polls `GET /health` (its library hard-codes that path), which
+pipeline enforces it). Probes use the chart's defaults, `/health/readiness` and `/health/liveness`. After deploying, the pipeline itself polls `GET /health` (its library hard-codes that path), which
 answers `{"status":"UP"}`.
 
 ### Bearer tokens by environment
@@ -497,7 +499,7 @@ From the HMCTS network:
 
 ```bash
 H=http://ctam-jomockapi-aat.service.core-compute-aat.internal
-curl -s $H/api/v1/healthcheck                                                                           # {"status":"ok"}
+curl -s $H/health                                                                                       # {"status":"UP"}
 curl -s $H/info                                                                                         # the commit it runs
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer local-dev-token' $H/api/v1/reference_data/genders  # 401
 TEST_URL=$H TEST_BEARER_TOKEN="$AAT_TOKEN" ./gradlew smoke                                               # token read from the vault by you

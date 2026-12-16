@@ -19,11 +19,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static uk.gov.hmcts.ctam.jo.testsupport.ContractMessages.RESOURCE_NOT_FOUND;
+import static uk.gov.hmcts.ctam.jo.testsupport.ContractMessages.UNAUTHORIZED;
 import static uk.gov.hmcts.ctam.jo.testsupport.ErrorResponseAssertions.assertErrorBody;
+import static uk.gov.hmcts.ctam.jo.testsupport.TestTokens.BEARER_TOKEN;
 
 /**
- * No management capability beyond the operational endpoints is reachable, and the healthcheck the probes use is
- * unchanged (016 US3: FR-011, FR-013, AC-008, AC-010, EC-004, EC-011).
+ * No management capability beyond the operational endpoints is reachable, and the old healthcheck is no longer
+ * served (016 US3: FR-011, FR-013, AC-010, EC-004, EC-011; D-9 removed {@code /api/v1/healthcheck}).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -31,6 +33,8 @@ import static uk.gov.hmcts.ctam.jo.testsupport.ErrorResponseAssertions.assertErr
 class ManagementExposureIntegrationTest {
 
     static final List<String> BLOCKED = OperationalPaths.BLOCKED;
+
+    private static final String REMOVED_HEALTHCHECK = "/api/v1/healthcheck";
 
     @Autowired
     private MockMvc mockMvc;
@@ -62,14 +66,23 @@ class ManagementExposureIntegrationTest {
     }
 
     @Test
-    void ac008TheHealthcheckIsUnchanged() throws Exception {
-        MockHttpServletResponse response = mockMvc.perform(get("/api/v1/healthcheck")
+    void d9TheRemovedHealthcheckNeedsATokenLikeAnyApiPath() throws Exception {
+        MockHttpServletResponse response = mockMvc.perform(get(REMOVED_HEALTHCHECK)
                         .header("X-Correlation-Id", "probe-1"))
                 .andReturn().getResponse();
 
-        assertThat(response.getStatus()).isEqualTo(200);
-        assertThat(response.getContentType()).startsWith("application/json");
-        assertThat(response.getContentAsString()).isEqualTo("{\"status\":\"ok\"}");
-        assertThat(response.getHeader("X-Correlation-Id")).isNull();
+        assertThat(response.getStatus()).isEqualTo(401);
+        assertErrorBody(response.getContentAsString(), UNAUTHORIZED);
+        assertThat(response.getHeader("X-Correlation-Id")).isEqualTo("probe-1");
+    }
+
+    @Test
+    void d9TheRemovedHealthcheckIsTheOrdinary404WithAToken() throws Exception {
+        MockHttpServletResponse response = mockMvc.perform(get(REMOVED_HEALTHCHECK)
+                        .header("Authorization", BEARER_TOKEN))
+                .andReturn().getResponse();
+
+        assertThat(response.getStatus()).isEqualTo(404);
+        assertErrorBody(response.getContentAsString(), RESOURCE_NOT_FOUND);
     }
 }

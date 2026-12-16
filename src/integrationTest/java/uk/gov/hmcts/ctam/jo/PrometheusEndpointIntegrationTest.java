@@ -50,8 +50,7 @@ class PrometheusEndpointIntegrationTest {
      * {@code 404} before routing ({@code NOT_FOUND}, as unknown health paths are), and the operational paths.
      */
     private static final Set<String> FIXED_URIS = Set.of("UNKNOWN", "NOT_FOUND", "/**", "/health", "/health/**",
-                                                         "/info", "/prometheus", "/api/v1/healthcheck",
-                                                         "/v3/api-docs");
+                                                         "/info", "/prometheus", "/v3/api-docs");
 
     @Autowired
     private MockMvc mockMvc;
@@ -82,7 +81,7 @@ class PrometheusEndpointIntegrationTest {
 
     @Test
     void ac005IncludesJvmProcessAndHttpMetrics() throws Exception {
-        perform(get("/api/v1/healthcheck"));
+        perform(get("/health"));
 
         String metrics = scrape();
 

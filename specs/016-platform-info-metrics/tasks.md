@@ -11,6 +11,8 @@ description: "Task list for 016-platform-info-metrics"
 
 **Tests**: Required. The spec (FR-019) and the constitution (Principle XI) require unit, integration (including the OpenAPI contract), functional and smoke coverage. New main classes are built test-first: write the unit test and see it fail before writing the class.
 
+**Amendment 3 (2026-12-16)**: the tasks below record the work as done before `/api/v1/healthcheck` was removed (contract deviation D-9). Where they keep that path, its tests or the probes unchanged, the spec's amended FR-008, FR-013, AC-008 and SC-007 and the plan's "Amendment 3" note now apply.
+
 **Organization**: Tasks are grouped by user story (spec.md US1 to US4). Story phases run in priority order: P1 (US1, US3), then P2 (US2, US4). US3 guards everything else, so its checks are written early and extended as each later story exposes another endpoint.
 
 ## Format: `[ID] [P?] [Story] Description`
@@ -264,7 +266,7 @@ Rn means a decision in [research.md](./research.md). The expected bodies, conten
   - add `GET /health/diskSpace - not exposed` (`404` and the shared error fields).
 - [X] T050 [US4] In src/smokeTest/java/…/jo/DeploymentSmokeTest.java, add `livenessAndReadinessAreUp()`: `/health/liveness` and `/health/readiness` return `200` with `status` `UP` (FR-018). In src/smokeTest/java/…/jo/HealthcheckSmokeTest.java, add `healthEndpointsRespondWithinOneSecond()` (SC-004)
 
-**Checkpoint**: All four stories work. `/health` returns `UP` and the probes still use `/api/v1/healthcheck`.
+**Checkpoint**: All four stories work. `/health` returns `UP` and the probes still use `/api/v1/healthcheck` (until amendment 3 moved them to `/health/readiness` and `/health/liveness`, D-9).
 
 ---
 

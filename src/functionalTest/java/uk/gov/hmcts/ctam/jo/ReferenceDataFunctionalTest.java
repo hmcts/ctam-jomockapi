@@ -211,11 +211,9 @@ class ReferenceDataFunctionalTest {
         }
 
         @Test
-        void ac018HealthcheckNeedsNoToken() {
-            ResponseEntity<String> response = http.send(HttpMethod.GET, "/api/v1/healthcheck", null);
-
-            assertThat(response.getStatusCode().value()).isEqualTo(200);
-            assertThat(response.getBody()).isEqualTo("{\"status\":\"ok\"}");
+        void theRemovedHealthcheckNeedsATokenLikeAnyApiPath() {
+            // /api/v1/healthcheck was removed (016 D-9; it replaced 002's AC-018), so nothing under /api/ is exempt.
+            assertUnauthorized(http.send(HttpMethod.GET, "/api/v1/healthcheck", null));
         }
 
         @Test
@@ -243,14 +241,6 @@ class ReferenceDataFunctionalTest {
             if (response.getStatusCode().value() == 401) {
                 assertUnauthorized(response);
             }
-        }
-
-        @Test
-        void anEncodedHealthcheckPathIsStillTheHealthcheck() {
-            ResponseEntity<String> response = http.send(HttpMethod.GET, "/api/v1/%68ealthcheck", null);
-
-            assertThat(response.getStatusCode().value()).isEqualTo(200);
-            assertThat(response.getBody()).isEqualTo("{\"status\":\"ok\"}");
         }
     }
 

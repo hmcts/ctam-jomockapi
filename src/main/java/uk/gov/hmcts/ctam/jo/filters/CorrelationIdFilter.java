@@ -29,8 +29,9 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
 
     // Code constants, not configuration, so the exemption can't be widened by editing settings. Only the health,
     // info and metrics endpoints are exempt, by exact path (constitution Principle XIV, 016 FR-008).
-    private static final Set<String> HEALTH_PATHS = Set.of(ApiPaths.HEALTHCHECK, ApiPaths.PLATFORM_HEALTH,
-            ApiPaths.HEALTH_LIVENESS, ApiPaths.HEALTH_READINESS, ApiPaths.INFO, ApiPaths.PROMETHEUS);
+    private static final Set<String> HEALTH_PATHS = Set.of(ApiPaths.PLATFORM_HEALTH, ApiPaths.HEALTH_LIVENESS,
+                                                           ApiPaths.HEALTH_READINESS, ApiPaths.INFO,
+                                                           ApiPaths.PROMETHEUS);
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {

@@ -43,14 +43,6 @@ class DeploymentSmokeTest {
     private final TestRestTemplate restTemplate = new TestRestTemplate();
 
     @Test
-    void healthcheckIsUp() {
-        ResponseEntity<String> response = get("/api/v1/healthcheck", null);
-
-        assertThat(response.getStatusCode().value()).isEqualTo(200);
-        assertThat(JsonTrees.parse(response.getBody()).get("status").asString()).isEqualTo("ok");
-    }
-
-    @Test
     void platformHealthCheckIsUp() {
         // The HMCTS Jenkins pipeline polls this path after every preview deploy (014 research R-15).
         ResponseEntity<String> response = get("/health", null);

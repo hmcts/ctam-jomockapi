@@ -22,8 +22,8 @@ management:
         include: health, info, prometheus
   endpoint:
     health:
-      # /health, /health/liveness and /health/readiness (016 US4). /health replaces HealthcheckController's
-      # mapping there (research R-3).
+      # /health, /health/liveness and /health/readiness (016 US4): the only health checks since /api/v1/healthcheck
+      # was removed (016 D-9).
       access: read-only
       # Status only, whoever calls (016 FR-022, research R-4).
       show-details: never

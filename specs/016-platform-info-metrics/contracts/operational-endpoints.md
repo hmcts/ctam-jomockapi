@@ -11,7 +11,8 @@ These endpoints are outside the E-Links contract. They have no bearer token and 
 | `GET /health/readiness` | `200 {"status":"UP"}` | `503 {"status":"OUT_OF_SERVICE"}` | `application/json` |
 | `GET /info` | `200` build information | none | `application/json` |
 | `GET /prometheus` | `200` metrics | `406` for an `Accept` it can't produce, such as `application/json` | `text/plain;version=0.0.4;charset=utf-8` |
-| `GET /api/v1/healthcheck` | `200 {"status":"ok"}` (unchanged) | none | `application/json` |
+
+`GET /api/v1/healthcheck` is no longer served (amendment 3, contract deviation D-9). It answers like any unknown path under `/api/`: `401` without a valid token, the shared `404` with one, each with a correlation ID. The Kubernetes probes use `/health/readiness` and `/health/liveness`.
 
 Every endpoint above:
 

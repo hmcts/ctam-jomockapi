@@ -24,7 +24,7 @@ What the image and the `ctam-jomockapi` chart guarantee to the platform and to c
 | `applicationPort` | `8080` | chart default is 4550 |
 | `image` | `hmctsprod.azurecr.io/ctam/jomockapi:latest` | overridden by the pipeline |
 | `ingressHost` | `ctam-jomockapi-{{ .Values.global.environment }}.service.core-compute-{{ .Values.global.environment }}.internal` | template convention |
-| `readinessPath`, `livenessPath`, `startupPath` | `/api/v1/healthcheck` | Principle II; chart defaults are Actuator paths |
+| `readinessPath`, `livenessPath`, `startupPath` | `/api/v1/healthcheck` | Principle II; chart defaults are Actuator paths. *Removed in 016 (chart 0.0.6, D-9): the probes now use the chart's defaults, `/health/readiness` and `/health/liveness`* |
 
 No bearer tokens, Key Vault, managed identity or `SPRING_CONFIG_IMPORT` (amended 2026-11-23: preview uses no Key Vault). Nothing else is set. The People fixture, reference date and reference-data types keep their defaults (FR-013); probe timings and resources keep the chart defaults (research R-7, R-8).
 
@@ -41,4 +41,4 @@ No bearer tokens, Key Vault, managed identity or `SPRING_CONFIG_IMPORT` (amended
 Identical to a local copy (FR-022), except:
 - it accepts only the preview token from `Jenkinsfile_CNP` (`TEST_BEARER_TOKEN`), so `local-dev-token` gets `401`;
 - it is reached through the preview ingress at the address the pipeline reports;
-- the pipeline's post-deploy check calls `GET /health`, which answers like `/api/v1/healthcheck` (FR-024, research R-15). Probes still use `/api/v1/healthcheck`.
+- the pipeline's post-deploy check calls `GET /health`, which answers like `/api/v1/healthcheck` (FR-024, research R-15). Probes still use `/api/v1/healthcheck`. *Since 016, `/health` answers `{"status":"UP"}`, `/api/v1/healthcheck` is removed (D-9), and the probes use `/health/readiness` and `/health/liveness`.*
