@@ -12,7 +12,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ObjectNode;
 import uk.gov.hmcts.ctam.jo.testsupport.ReferenceDataHttp;
 import uk.gov.hmcts.ctam.jo.testsupport.TestTarget;
 
@@ -168,8 +167,7 @@ class ReferenceDataFunctionalTest {
             "POST, " + APPOINTMENT_TITLES, "PUT, " + APPOINTMENT_TITLES,
             "PATCH, " + APPOINTMENT_TITLES, "DELETE, " + APPOINTMENT_TITLES,
             "POST, " + APPOINTMENT_TITLES + "/70", "PUT, " + APPOINTMENT_TITLES + "/70",
-            "PATCH, " + APPOINTMENT_TITLES + "/70", "DELETE, " + APPOINTMENT_TITLES + "/70",
-            "POST, /api/v1/reference_data/appointment_title"
+            "PATCH, " + APPOINTMENT_TITLES + "/70", "DELETE, " + APPOINTMENT_TITLES + "/70"
         })
         void ec007OtherMethodsReturn405(String method, String path) {
             JsonNode body = assertError(http.send(HttpMethod.valueOf(method), path), 405, METHOD_NOT_ALLOWED);
@@ -245,49 +243,6 @@ class ReferenceDataFunctionalTest {
     }
 
     @Nested
-    class AliasTests {
-
-        private static final String ALIAS = "/api/v1/reference_data/appointment_title";
-
-        @ParameterizedTest(name = "suffix \"{0}\"")
-        @ValueSource(strings = {"", "/10", "/70", "/15", "/abc", "?page=2"})
-        void ac002Ac003Ac005Ac006TheAliasBehavesExactlyLikeTheCanonicalName(String suffix) {
-            ResponseEntity<String> canonical = http.get(APPOINTMENT_TITLES + suffix);
-            ResponseEntity<String> alias = http.get(ALIAS + suffix);
-
-            assertThat(alias.getStatusCode()).isEqualTo(canonical.getStatusCode());
-            assertThat(alias.getHeaders().getContentType()).isEqualTo(canonical.getHeaders().getContentType());
-            if (canonical.getStatusCode().is2xxSuccessful()) {
-                assertThat(alias.getBody()).isEqualTo(canonical.getBody());
-            } else {
-                assertThat(withoutVolatileFields(alias)).isEqualTo(withoutVolatileFields(canonical));
-            }
-        }
-
-        @ParameterizedTest(name = "suffix \"{0}\"")
-        @ValueSource(strings = {"", "/70", "/15"})
-        void ac016TheAliasIsTransparentToTheCaller(String suffix) {
-            ResponseEntity<String> canonical = http.get(APPOINTMENT_TITLES + suffix);
-            ResponseEntity<String> alias = http.get(ALIAS + suffix);
-
-            assertThat(alias.getHeaders().headerNames()).isEqualTo(canonical.getHeaders().headerNames());
-            if (alias.getStatusCode().is2xxSuccessful()) {
-                assertThat(alias.getBody()).doesNotContain("appointment_title");
-            }
-        }
-
-        /**
-         * Error bodies differ only in when they were produced and which request they belong to.
-         */
-        private JsonNode withoutVolatileFields(ResponseEntity<String> response) {
-            ObjectNode body = (ObjectNode) json(response);
-            body.remove("timestamp");
-            body.remove("traceId");
-            return body;
-        }
-    }
-
-    @Nested
     class UnsupportedTypeTests {
 
         // Also covers 003 AC-009/AC-010 (via base_location), AC-015 and EC-006
@@ -303,11 +258,12 @@ class ReferenceDataFunctionalTest {
         // (specs/012-ticket-category-types-reference-data).
         @ParameterizedTest
         @ValueSource(strings = {
-            // The other 10 E-Links attribute names: the deprecated singular forms base_location, contract_type,
-            // gender, judiciary_role, jurisdiction, location, location_type, ticket, ticket_category and
-            // ticket_category_type, which 003–012 don't serve.
-            "base_location", "contract_type", "gender", "judiciary_role", "jurisdiction", "location_type",
-            "location", "ticket_category", "ticket_category_type", "ticket",
+            // The other 11 E-Links attribute names: the deprecated singular forms, none of which is served.
+            // appointment_title was served by 002 until its removal on 2026-12-17 (002 amendment); base_location,
+            // contract_type, gender, judiciary_role, jurisdiction, location, location_type, ticket, ticket_category
+            // and ticket_category_type were never served (003–012).
+            "appointment_title", "base_location", "contract_type", "gender", "judiciary_role", "jurisdiction",
+            "location_type", "location", "ticket_category", "ticket_category_type", "ticket",
             // Unknown names and case variants (EC-001).
             "foo", "Appointment_Titles", "APPOINTMENT_TITLES", "appointment_titles_",
             "Base_Locations", "BASE_LOCATIONS", "base-locations",

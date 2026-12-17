@@ -8,6 +8,8 @@
 
 **Input**: User description: "Create a feature specification for the Reference Data API. Implement the first usable slice of the generic Reference Data capability (Constitution Principle VII), supporting only `appointment_titles` → AppointmentTitle, plus the deprecated alias `appointment_title`, exposed under `/api/v1/reference_data`. Provide collection retrieval (`GET /api/v1/reference_data/{attribute}`) and single-record retrieval (`GET /api/v1/reference_data/{attribute}/{reference_id}`), with canonical and alias routes behaving equivalently. Use the supplied E-Links Swagger as the behavioural reference; synthetic deterministic data; centralised configurable authentication returning 401 on missing/invalid credentials; shared validation and error contract; extensibility for the remaining ten reference-data types without implementing them; mark gaps in the E-Links contract as clarifications rather than inventing behaviour."
 
+**Amendment** (2026-12-17): "remove this deprecated version /api/v1/reference_data/appointment_title" (user request). The deprecated alias `appointment_title` is no longer served: both routes return `400` with the unsupported-name message, as for the other ten deprecated singular names, and OpenAPI lists only the canonical names. Constitution Principle VII makes serving an alias optional per type, and Principle I says an alias the mock doesn't serve is not a contract deviation, so no deviation is recorded. This supersedes User Story 3, AC-016, the alias parts of FR-003, AC-002, AC-003, AC-005 and AC-006, and the "Alias transparency" assumption. The generic alias capability (FR-005: aliases resolved in one place, configured per type) is kept, and no type uses it.
+
 ## Clarifications
 
 ### Session 2026-09-23

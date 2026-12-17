@@ -30,12 +30,12 @@ class ReferenceDataOpenApiContractTest {
     private static final String SINGLE_PATH = "/api/v1/reference_data/{attribute_name}/{reference_id}";
 
     /**
-     * The {@code attribute_name} enum both operations document: the served types, then the deprecated aliases.
+     * The {@code attribute_name} enum both operations document: the served types. No deprecated alias is served.
      */
     private static final List<String> ATTRIBUTE_NAMES =
             List.of("appointment_titles", "base_locations", "contract_types", "genders", "judiciary_roles",
                     "locations", "location_types", "jurisdictions", "tickets", "ticket_categories",
-                    "ticket_category_types", "appointment_title");
+                    "ticket_category_types");
 
     @LocalServerPort
     private int port;
@@ -73,7 +73,7 @@ class ReferenceDataOpenApiContractTest {
         assertThat(parameter.path("description").asString())
                 .isEqualTo("Can be one of: appointment_titles, base_locations, contract_types, genders, "
                          + "judiciary_roles, locations, location_types, jurisdictions, tickets, ticket_categories, "
-                         + "ticket_category_types. Also supports deprecated values: appointment_title");
+                         + "ticket_category_types");
     }
 
     @Test

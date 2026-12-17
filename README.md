@@ -162,7 +162,7 @@ Eleven types are configured, one for every E-Links canonical name:
 
 | Type | Records | Deprecated alias served |
 |------|---------|-------------------------|
-| `appointment_titles` | 194 | `appointment_title`, which behaves identically |
+| `appointment_titles` | 194 | none: `appointment_title` returns `400` (served until 2026-12-17) |
 | `base_locations` | 1,462, one per source row (1,276 distinct names) | none: `base_location` returns `400` |
 | `contract_types` | 14 | none: `contract_type` returns `400` |
 | `genders` | 4 | none: `gender` returns `400` |
@@ -221,8 +221,9 @@ Contract-type records also carry `salaried`, after `name`: a JSON boolean, `true
 and the ten salaried part-time working ("SPTW-…%") types, `false` for "Fee-paid", "Unknown" and
 "Voluntary". Only contract-type records have it.
 
-Each type's feature decides which of the E-Links deprecated aliases it serves (constitution,
-Principle VII). Names are carried over exactly from the source, including non-ASCII characters
+Each type decides which of the E-Links deprecated aliases it serves (constitution, Principle VII).
+None is served now: the last one, `appointment_title`, was removed on 2026-12-17. The `aliases`
+setting stays available for a type that needs one. Names are carried over exactly from the source, including non-ASCII characters
 such as the en dash in "Royal Courts of Justice – Office of the Judge Advocate General", and
 different real locations can share a name, so a name may appear on more than one record. Any
 other attribute name returns `400`, an unknown id returns `404`, and any query parameter returns

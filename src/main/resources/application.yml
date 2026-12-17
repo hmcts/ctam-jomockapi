@@ -67,8 +67,9 @@ jo:
     bearer-tokens: ${JO_SECURITY_BEARER_TOKENS:local-dev-token}
   reference-data:
     types:
+      # No type serves a deprecated alias: the last one, appointment_title, was removed on 2026-12-17 and now gets 400
+      # like any unsupported name (002 amendment; constitution Principle VII makes aliases optional per type).
       - name: appointment_titles
-        aliases: [appointment_title]
         fixture: classpath:reference-data/appointment_titles.json
       - name: base_locations
         fixture: classpath:reference-data/base_locations.json
