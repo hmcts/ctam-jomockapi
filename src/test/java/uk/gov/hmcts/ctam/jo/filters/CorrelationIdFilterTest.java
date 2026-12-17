@@ -107,8 +107,8 @@ class CorrelationIdFilterTest {
     }
 
     @Test
-    void skipsTheHealthcheck() throws Exception {
-        MockHttpServletRequest request = servletRequest("/api/v1/healthcheck");
+    void skipsThePlatformHealthCheck() throws Exception {
+        MockHttpServletRequest request = servletRequest("/health");
         request.addHeader(CorrelationIds.HEADER, "ignored");
 
         filter.doFilter(request, response, chain);
@@ -119,11 +119,11 @@ class CorrelationIdFilterTest {
     }
 
     @Test
-    void skipsThePlatformHealthCheck() throws Exception {
-        filter.doFilter(servletRequest("/health"), response, chain);
+    void doesNotSkipTheRemovedHealthcheckPath() throws Exception {
+        // /api/v1/healthcheck was removed (016 D-9), so its exemption went with it.
+        filter.doFilter(servletRequest("/api/v1/healthcheck"), response, chain);
 
-        assertThat(response.getHeader(CorrelationIds.HEADER)).isNull();
-        assertThat(mdcDuringChain.get()).isNull();
+        assertThat(response.getHeader(CorrelationIds.HEADER)).isNotNull();
     }
 
     @Test
@@ -133,9 +133,23 @@ class CorrelationIdFilterTest {
         assertThat(response.getHeader(CorrelationIds.HEADER)).isNotNull();
     }
 
-    @Test
-    void doesNotSkipPathsThatOnlyStartWithTheHealthcheck() throws Exception {
-        filter.doFilter(servletRequest("/api/v1/healthcheck/extra"), response, chain);
+    @ParameterizedTest
+    @ValueSource(strings = {"/health/liveness", "/health/readiness", "/info", "/prometheus"})
+    void skipsTheOperationalEndpoints(String path) throws Exception {
+        MockHttpServletRequest request = servletRequest(path);
+        request.addHeader(CorrelationIds.HEADER, "ignored");
+
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getHeader(CorrelationIds.HEADER)).isNull();
+        assertThat(request.getAttribute(CorrelationIds.ATTRIBUTE)).isNull();
+        assertThat(mdcDuringChain.get()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/health/anything", "/health/diskSpace", "/info/x", "/prometheus/x", "/actuator/health"})
+    void doesNotSkipOtherPathsBesideTheOperationalEndpoints(String path) throws Exception {
+        filter.doFilter(servletRequest(path), response, chain);
 
         assertThat(response.getHeader(CorrelationIds.HEADER)).isNotNull();
     }

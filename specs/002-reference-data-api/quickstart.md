@@ -49,9 +49,9 @@ AUTH='Authorization: Bearer local-dev-token'
 | # | Command | Expected (details in the contract) | Spec |
 |---|---------|------------------------------------|------|
 | 1 | `curl -s -H "$AUTH" $BASE/appointment_titles \| jq '.results \| length'` | `194` | AC-001 |
-| 2 | `diff <(curl -s -H "$AUTH" $BASE/appointment_titles) <(curl -s -H "$AUTH" $BASE/appointment_title)` | No differences | AC-002, AC-003 |
+| 2 | `curl -si -H "$AUTH" $BASE/appointment_title` | `400`, unsupported attribute name: the alias was removed on 2026-12-17 (spec amendment), superseding AC-002 and AC-003 | Amendment |
 | 3 | `curl -s -H "$AUTH" $BASE/appointment_titles/70` | The `Area Coroner` record, with `end_date` `2025-03-31` | AC-004 |
-| 4 | `diff <(curl -s -H "$AUTH" $BASE/appointment_titles/10) <(curl -s -H "$AUTH" $BASE/appointment_title/10)` | No differences | AC-005, AC-006 |
+| 4 | `curl -si -H "$AUTH" $BASE/appointment_title/10` | `400`, unsupported attribute name (alias removed, superseding AC-005 and AC-006) | Amendment |
 | 5 | `curl -si -H "$AUTH" $BASE/ticket_category_type` | `400`, unsupported attribute message | AC-007 |
 | 6 | `curl -si -H "$AUTH" $BASE/appointment_titles/abc` | `400`, malformed id message | AC-008 |
 | 7 | `curl -si -H "$AUTH" $BASE/appointment_titles/15` | `404`, record not found | AC-009 |
@@ -61,13 +61,13 @@ AUTH='Authorization: Bearer local-dev-token'
 | 11 | `curl -si -H "$AUTH" $BASE/appointment_titles/` | `404`, resource not found | EC-002 |
 | 12 | `curl -si -H "$AUTH" -X POST $BASE/appointment_titles` | `405` in the shared error shape | EC-007 |
 | 13 | `curl -si -H "$AUTH" -H 'X-Correlation-Id: demo-123' $BASE/foo` | `400`, `traceId` = `demo-123`, and the response header echoes it | Principle XIV |
-| 14 | `curl -s http://localhost:8080/api/v1/healthcheck` | `{"status":"ok"}` with no token | AC-018 |
+| 14 | `curl -si http://localhost:8080/api/v1/healthcheck` | `401` like any other `/api/` path: the healthcheck was removed in 016 (D-9), superseding AC-018 | 016 D-9 |
 | 15 | `curl -si --path-as-is http://localhost:8080/%61pi/v1/reference_data/appointment_titles` | `401` (or a container `400`), **never** `200` | Principle XV (encoded-path bypass) |
 | 16 | `curl -si -H "$AUTH" -H 'Accept: text/plain' $BASE/appointment_titles` | `406`, JSON error body | EC-008 |
 
 ## 4. OpenAPI
 
-- `http://localhost:8080/v3/api-docs`: both reference-data paths, the `bearerAuth` scheme, the `attribute_name` enum (`appointment_titles`, `appointment_title`), and `200`/`400`/`401`/`404`/`406`/`500` responses (`404` on the single-record route only) using the three schemas in the contract.
+- `http://localhost:8080/v3/api-docs`: both reference-data paths, the `bearerAuth` scheme, the `attribute_name` enum (`appointment_titles` at 002; the `appointment_title` alias was listed until its removal on 2026-12-17), and `200`/`400`/`401`/`404`/`406`/`500` responses (`404` on the single-record route only) using the three schemas in the contract.
 - `http://localhost:8080/swagger-ui.html`: use **Authorize** with `local-dev-token`, then try both operations (SC-006).
 
 ## 5. Postman

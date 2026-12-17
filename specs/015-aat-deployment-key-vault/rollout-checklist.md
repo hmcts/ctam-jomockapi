@@ -341,7 +341,7 @@ Never print the secret file's contents to a shared terminal or log.
 
 ```bash
 H=http://ctam-jomockapi-aat.service.core-compute-aat.internal
-curl -s $H/api/v1/healthcheck                                   # {"status":"ok"}
+curl -s $H/health                                               # {"status":"UP"} (/api/v1/healthcheck was removed, 016 D-9)
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer local-dev-token' $H/api/v1/reference_data/genders   # 401
 curl -s -o /dev/null -w '%{http_code}\n' -H "Authorization: Bearer $AAT_TOKEN" $H/api/v1/reference_data/genders       # 200
 ```

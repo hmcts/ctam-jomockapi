@@ -70,7 +70,7 @@ curl -s http://localhost:8080/v3/api-docs \
   | jq -c '.paths["/api/v1/reference_data/{attribute_name}"].get.parameters[] | select(.name=="attribute_name") | .schema.enum'
 ```
 
-**Expected**: `["appointment_titles","base_locations","contract_types","genders","judiciary_roles","locations","location_types","jurisdictions","tickets","ticket_categories","ticket_category_types","appointment_title"]`, with no `ticket_category_type`; `ReferenceDataResponse` unchanged (AC-024).
+**Expected**: `["appointment_titles","base_locations","contract_types","genders","judiciary_roles","locations","location_types","jurisdictions","tickets","ticket_categories","ticket_category_types"]`, with no `ticket_category_type` (and, since 2026-12-17, no `appointment_title`: 002 amendment); `ReferenceDataResponse` unchanged (AC-024).
 
 ## 5. Postman
 

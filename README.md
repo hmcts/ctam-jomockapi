@@ -36,9 +36,11 @@ breakdown.
 
 Implemented and covered by automated tests:
 
-- `GET /api/v1/healthcheck` (see `specs/001-healthcheck-api/`), and `GET /health`, the same response at the path
-  the HMCTS Jenkins pipeline checks after deploying (not part of the E-Links contract; see
-  `specs/014-jenkins-preview-deployment/`, FR-024)
+- the HMCTS operational endpoints, unauthenticated and outside the E-Links contract: `GET /health`,
+  `/health/liveness` and `/health/readiness` (`{"status":"UP"}`), which the Kubernetes probes use, `GET /info` (build
+  and git details) and `GET /prometheus` (metrics). See [Operational endpoints](#operational-endpoints) and
+  `specs/016-platform-info-metrics/`. The E-Links healthcheck `GET /api/v1/healthcheck` (001) was removed in 016
+  (contract deviation D-9): these endpoints replace it
 - the Reference Data API for all eleven E-Links types, from appointment titles to ticket category
   types (see [Reference data](#reference-data) and `specs/002-reference-data-api/` to
   `specs/012-ticket-category-types-reference-data/`)
@@ -79,7 +81,7 @@ so it can be started independently and exercised by any HTTP client.
 Once it's running, verify it directly:
 
 ```bash
-curl -i http://localhost:8080/api/v1/healthcheck
+curl -i http://localhost:8080/health
 ```
 
 Or exercise it with the checked-in Postman collection (`postman/`), which has a request
@@ -102,8 +104,50 @@ npx newman run postman/ctam-jomockapi.postman_collection.json \
   --env-var baseUrl=https://ctam-jomockapi-pr-<N>.preview.platform.hmcts.net
 ```
 
+There are environments for each deployed copy, all with the same variables:
+
+| Environment file | `baseUrl` | `bearerToken` |
+|---|---|---|
+| `ctam-jomockapi.postman_environment.json` | `http://localhost:8080` | `local-dev-token` |
+| `ctam-jomockapi.preview.postman_environment.json` | `https://ctam-jomockapi-pr-<N>.preview.platform.hmcts.net`: replace `<N>` | the preview token |
+| `ctam-jomockapi.aat.postman_environment.json` | `http://ctam-jomockapi-aat.service.core-compute-aat.internal` | empty: pass it |
+| `ctam-jomockapi.prod.postman_environment.json` | `http://ctam-jomockapi-prod.service.core-compute-prod.internal` (HMCTS naming; production isn't deployed yet, DF-13) | empty: pass it |
+
+The AAT and prod tokens are in Key Vault (`ctam-aat`, `ctam-prod`) and are never committed, so pass them with
+`--env-var bearerToken="$TOKEN"` (see [Checking an AAT copy](#checking-an-aat-copy)). Before each request the collection
+checks that `baseUrl` is set and has no `<N>` placeholder, and that `bearerToken` isn't empty when the request needs
+it. If not, the request fails with a message saying which value to pass, instead of a confusing `401` or address error.
+
 Swagger UI is available at `http://localhost:8080/swagger-ui/index.html`, and the
 raw OpenAPI document at `http://localhost:8080/v3/api-docs`.
+
+## Operational endpoints
+
+Served at the root, as in other HMCTS Spring Boot services, by Spring Boot Actuator with Micrometer's Prometheus
+registry (016). None needs a token, none gets a correlation ID, and each accepts only `GET`. The full contract is in
+`specs/016-platform-info-metrics/contracts/operational-endpoints.md`.
+
+| Path | Answers |
+|---|---|
+| `/health` | `{"status":"UP"}`, or `503` with `OUT_OF_SERVICE` or `DOWN`. The Jenkins pipeline polls it after deploying. Before 016 it answered `{"status":"ok"}` |
+| `/health/liveness` | `{"status":"UP"}`, or `503` `{"status":"DOWN"}` |
+| `/health/readiness` | `{"status":"UP"}`, or `503` `{"status":"OUT_OF_SERVICE"}` while starting or refusing traffic |
+| `/info` | `build` (name, artifact, group, version `0.0.1`, time) and `git` (branch, 7-character commit id, commit time), recorded when the jar is built |
+| `/prometheus` | JVM, process and HTTP request metrics in the Prometheus text format, every series labelled `application="ctam-jomockapi"` |
+
+```bash
+curl -s http://localhost:8080/info     # which commit is this copy running?
+```
+
+- Health reports only the service's own availability, as a status: no components, details, groups or disk checks.
+- The Kubernetes probes use the chart's defaults: `/health/readiness` for readiness, `/health/liveness` for liveness
+  and start-up. `/api/v1/healthcheck` was removed (016, contract deviation D-9); it's now an ordinary `/api/` path, so
+  it gets `401` without a token and `404` with one.
+- Every other management endpoint is off: `/actuator`, `/env`, `/heapdump` and the rest return the ordinary `404`. An
+  endpoint is switched on by its `management.endpoint.<id>.access` setting in `application.yml`; the exposure list
+  alone can't keep one off.
+- Nothing scrapes `/prometheus` yet (016 DF-14). The chart's default Prometheus path is already `/prometheus`, so a
+  later change needs only `prometheus.enabled: true`.
 
 ## Reference data
 
@@ -118,7 +162,7 @@ Eleven types are configured, one for every E-Links canonical name:
 
 | Type | Records | Deprecated alias served |
 |------|---------|-------------------------|
-| `appointment_titles` | 194 | `appointment_title`, which behaves identically |
+| `appointment_titles` | 194 | none: `appointment_title` returns `400` (served until 2026-12-17) |
 | `base_locations` | 1,462, one per source row (1,276 distinct names) | none: `base_location` returns `400` |
 | `contract_types` | 14 | none: `contract_type` returns `400` |
 | `genders` | 4 | none: `gender` returns `400` |
@@ -177,8 +221,9 @@ Contract-type records also carry `salaried`, after `name`: a JSON boolean, `true
 and the ten salaried part-time working ("SPTW-…%") types, `false` for "Fee-paid", "Unknown" and
 "Voluntary". Only contract-type records have it.
 
-Each type's feature decides which of the E-Links deprecated aliases it serves (constitution,
-Principle VII). Names are carried over exactly from the source, including non-ASCII characters
+Each type decides which of the E-Links deprecated aliases it serves (constitution, Principle VII).
+None is served now: the last one, `appointment_title`, was removed on 2026-12-17. The `aliases`
+setting stays available for a type that needs one. Names are carried over exactly from the source, including non-ASCII characters
 such as the en dash in "Royal Courts of Justice – Office of the Judge Advocate General", and
 different real locations can share a name, so a name may appear on more than one record. Any
 other attribute name returns `400`, an unknown id returns `404`, and any query parameter returns
@@ -192,7 +237,8 @@ curl -i http://localhost:8080/api/v1/reference_data/appointment_titles/70 \
 
 ### Authentication
 
-Every route under `/api/` needs an `Authorization: Bearer <token>` header, except the healthcheck.
+Every route under `/api/` needs an `Authorization: Bearer <token>` header, with no exceptions. The health checks are
+outside `/api/` and need no token.
 A missing or wrong token gets `401` with `WWW-Authenticate: Bearer`.
 
 - The default token, `local-dev-token`, is **not a secret**. It exists for local development and
@@ -395,8 +441,8 @@ in order.
 dependency check, and deploys nothing. The nightly Jenkins folder only discovers `master`.
 
 **The chart**: raise `version` in `charts/ctam-jomockapi/Chart.yaml` in every pull request that changes the chart (the
-pipeline enforces it). Probes use `/api/v1/healthcheck` (there is no Actuator). After deploying, the pipeline itself
-polls `GET /health` (its library hard-codes that path), which answers the same way.
+pipeline enforces it). Probes use the chart's defaults, `/health/readiness` and `/health/liveness`. After deploying, the pipeline itself polls `GET /health` (its library hard-codes that path), which
+answers `{"status":"UP"}`.
 
 ### Bearer tokens by environment
 
@@ -454,15 +500,16 @@ From the HMCTS network:
 
 ```bash
 H=http://ctam-jomockapi-aat.service.core-compute-aat.internal
-curl -s $H/api/v1/healthcheck                                                                           # {"status":"ok"}
+curl -s $H/health                                                                                       # {"status":"UP"}
+curl -s $H/info                                                                                         # the commit it runs
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer local-dev-token' $H/api/v1/reference_data/genders  # 401
 TEST_URL=$H TEST_BEARER_TOKEN="$AAT_TOKEN" ./gradlew smoke                                               # token read from the vault by you
-npx newman run postman/ctam-jomockapi.postman_collection.json -e postman/ctam-jomockapi.postman_environment.json \
-  --env-var baseUrl=$H --env-var bearerToken="$AAT_TOKEN"
+npx newman run postman/ctam-jomockapi.postman_collection.json -e postman/ctam-jomockapi.aat.postman_environment.json \
+  --env-var bearerToken="$AAT_TOKEN"
 ```
 
-There is no committed AAT Postman environment, because its token must not be committed. Checking the pod's secret
-mount and environment is covered by the rollout checklist, step 6.
+The AAT Postman environment holds the address but no token, because the token must not be committed. Checking the
+pod's secret mount and environment is covered by the rollout checklist, step 6.
 
 ### Running the deployed-copy tests yourself
 
@@ -475,8 +522,9 @@ TEST_URL=http://localhost:8080 TEST_BEARER_TOKEN=local-dev-token ./gradlew smoke
 
 - `TEST_URL`: the copy's address (a trailing `/` is fine). `TEST_BEARER_TOKEN`: an accepted token; if it holds
   several comma-separated tokens, the first is used. Both are required: without them the tasks fail at once.
-- `smoke` runs `DeploymentSmokeTest`: both health checks, one reference-data route, one People route, `401` without a
-  token, and `401` for `local-dev-token` (skipped when that is the token you supplied). It has no time limits.
+- `smoke` runs `DeploymentSmokeTest`: the health checks and operational endpoints, `404` for other management paths,
+  one reference-data route, one People route, `401` without a token, and `401` for `local-dev-token` (skipped when
+  that is the token you supplied). It has no time limits.
 - `functional` runs every functional scenario. Scenarios that can only run in-process are tagged
   `in-process-only` and excluded: currently **none**.
 - Results: `build/test-results/smoke/` and `build/test-results/functional/`.

@@ -12,9 +12,49 @@ plugins {
     id 'org.owasp.dependencycheck' version '12.2.2'
     id 'org.sonarqube' version '7.5.0.8588'
     id 'io.github.ben-manes.versions' version '0.64.0'
+    // Writes git.properties (branch, commit, commit time) into the jar for GET /info (016 FR-001, research R-7).
+    id 'com.gorylenko.gradle-git-properties' version '2.5.4'
 }
 
 group = 'uk.gov.hmcts.ctam.jo'
+// As the HMCTS Spring Boot template: GET /info reports it, and the git commit, not the version, identifies a build
+// (016 FR-026). Raise it only deliberately.
+version = '0.0.1'
+
+// Writes build-info.properties (name, version, time, artifact, group) into the jar for GET /info (016 FR-002).
+springBoot {
+    buildInfo()
+}
+
+// The HMCTS Jenkins pipeline writes its own src/main/resources/META-INF/build-info.properties (version, build number,
+// commit, date) before it builds. bootBuildInfo's file, which GET /info reads, goes at the same path in the jar, so
+// drop the pipeline's copy; otherwise processResources fails on the duplicate entry.
+def pipelineBuildInfo = file('src/main/resources/META-INF/build-info.properties')
+tasks.named('processResources') {
+    filesMatching('META-INF/build-info.properties') { details ->
+        if (details.file == pipelineBuildInfo) {
+            details.exclude()
+        }
+    }
+}
+
+// build.time changes on every build. Ignore it when Gradle compares runtime classpaths, so the test suites stay up to
+// date when nothing else has changed; the jar still records the real time.
+normalization {
+    runtimeClasspath {
+        properties('**/build-info.properties') {
+            ignoreProperty 'build.time'
+        }
+    }
+}
+
+// A build from a source archive, with no git checkout, still succeeds; GET /info then has no git object (016 FR-003).
+// Only the keys GET /info reports are written: the plugin's default set would also put the build user, host, commit
+// message and remote URL into the jar, and so into the image (016 FR-009).
+gitProperties {
+    failOnNoGitDirectory = false
+    keys = ['git.branch', 'git.commit.id', 'git.commit.id.abbrev', 'git.commit.time']
+}
 
 java {
     toolchain {
@@ -42,6 +82,9 @@ ext['tomcat.version'] = '11.0.26'
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    // Health, info and Prometheus endpoints only; every other management endpoint stays off (016 research R-1, R-2).
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1'
     implementation 'org.mapstruct:mapstruct:1.6.3'
     implementation 'org.owasp.encoder:encoder:1.4.0'

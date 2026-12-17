@@ -8,6 +8,8 @@
 
 **Input**: User description: "Create a feature specification for the Reference Data API. Implement the first usable slice of the generic Reference Data capability (Constitution Principle VII), supporting only `appointment_titles` → AppointmentTitle, plus the deprecated alias `appointment_title`, exposed under `/api/v1/reference_data`. Provide collection retrieval (`GET /api/v1/reference_data/{attribute}`) and single-record retrieval (`GET /api/v1/reference_data/{attribute}/{reference_id}`), with canonical and alias routes behaving equivalently. Use the supplied E-Links Swagger as the behavioural reference; synthetic deterministic data; centralised configurable authentication returning 401 on missing/invalid credentials; shared validation and error contract; extensibility for the remaining ten reference-data types without implementing them; mark gaps in the E-Links contract as clarifications rather than inventing behaviour."
 
+**Amendment** (2026-12-17): "remove this deprecated version /api/v1/reference_data/appointment_title" (user request). The deprecated alias `appointment_title` is no longer served: both routes return `400` with the unsupported-name message, as for the other ten deprecated singular names, and OpenAPI lists only the canonical names. Constitution Principle VII makes serving an alias optional per type, and Principle I says an alias the mock doesn't serve is not a contract deviation, so no deviation is recorded. This supersedes User Story 3 (AC-002, AC-003, AC-005, AC-006 and AC-016), FR-004 and SC-002, the alias parts of FR-003 and AC-007, the counts in AC-014 and SC-004, and the "Alias transparency" assumption; each carries a note. The generic alias capability (FR-005: aliases resolved in one place, configured per type) is kept, and no type uses it.
+
 ## Clarifications
 
 ### Session 2026-09-23
@@ -88,6 +90,8 @@ As an integrator, I want to fetch one appointment title by its reference identif
 
 ### User Story 3 - Legacy Consumer Uses the Deprecated Alias (Priority: P2)
 
+*Superseded by the 2026-12-17 amendment: the alias is no longer served, so this story and its acceptance scenarios (AC-002, AC-003, AC-005, AC-006, AC-016) no longer apply; `appointment_title` returns `400`.*
+
 As a consumer still using the deprecated singular name `appointment_title`, I want my existing requests to keep working and return the same data as the canonical name, so that I am not forced to migrate before I am ready.
 
 **Why this priority**: The E-Links contract explicitly supports deprecated aliases, so omitting them would break contract fidelity for legacy consumers; but the canonical name serves the majority of consumers, so this is secondary.
@@ -114,8 +118,8 @@ As an integrator, I want requests for reference-data types this mock does not (y
 
 **Acceptance Scenarios**:
 
-1. **AC-007**: **Given** valid authentication, **When** the caller requests any attribute name other than `appointment_titles` or `appointment_title` — including names that are valid in the E-Links contract but out of scope for this feature (e.g. `genders`, `base_location`) and names that are entirely unknown (e.g. `foo`) — on either the collection or single-record route, **Then** the request is rejected with `400 Bad Request` in the shared error response shape, and no reference data is returned.
-2. **AC-014**: **Given** the delivered feature, **When** each of the other 20 E-Links attribute names (the ten other canonical types and their ten deprecated aliases) is requested, **Then** every one is rejected per AC-007 — none returns `200`, including with an empty `results` array.
+1. **AC-007**: **Given** valid authentication, **When** the caller requests any attribute name other than `appointment_titles` or `appointment_title` — including names that are valid in the E-Links contract but out of scope for this feature (e.g. `genders`, `base_location`) and names that are entirely unknown (e.g. `foo`) — on either the collection or single-record route, **Then** the request is rejected with `400 Bad Request` in the shared error response shape, and no reference data is returned. *Superseded by the 2026-12-17 amendment: `appointment_title` is no longer accepted, so it is rejected like any other unsupported name.*
+2. **AC-014**: **Given** the delivered feature, **When** each of the other 20 E-Links attribute names (the ten other canonical types and their ten deprecated aliases) is requested, **Then** every one is rejected per AC-007 — none returns `200`, including with an empty `results` array. *Superseded by the 2026-12-17 amendment: all 11 deprecated aliases are now rejected, `appointment_title` included (the 10 other canonical names have since been served by 003 to 012).*
 
 ---
 
@@ -132,7 +136,7 @@ As a security reviewer, I want reference-data requests without valid credentials
 1. **AC-010**: **Given** a request with no authentication credentials, **When** it is sent to any reference-data route (canonical or alias, collection or single-record, supported or unsupported attribute, well-formed or malformed id), **Then** the response is `401 Unauthorized` in the shared error response shape and no reference data is returned.
 2. **AC-011**: **Given** a request with credentials that are present but invalid (see FR-017), **When** it is sent to any reference-data route, **Then** the response is `401 Unauthorized` in the shared error response shape and no reference data is returned.
 3. **AC-017**: **Given** the authentication behaviour is externally configured, **When** the configured valid credential(s) are changed, **Then** the service accepts the newly configured credential(s) and rejects the old ones, without any code change; no configuration value turns authentication off.
-4. **AC-018**: **Given** authentication is introduced by this feature, **When** `GET /api/v1/healthcheck` is called without credentials, **Then** it still returns `200 OK` — the healthcheck's documented unauthenticated exemption (`specs/001-healthcheck-api`) is preserved and not broadened.
+4. **AC-018**: **Given** authentication is introduced by this feature, **When** `GET /api/v1/healthcheck` is called without credentials, **Then** it still returns `200 OK` — the healthcheck's documented unauthenticated exemption (`specs/001-healthcheck-api`) is preserved and not broadened. *Superseded by 016 amendment 3 (2026-12-16, contract deviation D-9): `/api/v1/healthcheck` was removed; it now gets `401` without a token like any other `/api/` path.*
 
 ---
 
@@ -175,8 +179,8 @@ As a maintainer, I want AppointmentTitle to be served by the shared, generic ref
 
 - **FR-001**: System MUST expose `GET /api/v1/reference_data/{attribute_name}` returning all records of the reference-data type identified by `attribute_name`.
 - **FR-002**: System MUST expose `GET /api/v1/reference_data/{attribute_name}/{reference_id}` returning the single record of that type whose `id` equals `reference_id`.
-- **FR-003**: In this feature the only accepted `attribute_name` values MUST be `appointment_titles` (canonical) and `appointment_title` (deprecated alias), both resolving to the AppointmentTitle reference-data type.
-- **FR-004**: Canonical and alias forms MUST produce identical responses (status, content type, body, record order) for every request, including success, not-found, and validation failures.
+- **FR-003**: In this feature the only accepted `attribute_name` values MUST be `appointment_titles` (canonical) and `appointment_title` (deprecated alias), both resolving to the AppointmentTitle reference-data type. *Superseded in part by the 2026-12-17 amendment: `appointment_title` is no longer accepted.*
+- **FR-004**: Canonical and alias forms MUST produce identical responses (status, content type, body, record order) for every request, including success, not-found, and validation failures. *Superseded by the 2026-12-17 amendment: no alias is served, so there is no alias form to compare.*
 - **FR-005**: Resolution of attribute names — including deprecated aliases — MUST happen in exactly one shared place, used by both routes; neither route may contain type- or alias-specific logic.
 - **FR-006**: Reference-data routes MUST be read-only and MUST NOT modify any application state.
 - **FR-007**: System MUST NOT serve any reference-data type other than AppointmentTitle, and MUST NOT expose placeholder or empty responses for the other ten E-Links types.
@@ -202,7 +206,7 @@ As a maintainer, I want AppointmentTitle to be served by the shared, generic ref
 - **FR-017**: All reference-data routes MUST require authentication, enforced by one centralised, externally configurable mechanism (not per-endpoint logic), whose accepted credential(s) are defined by configuration rather than code. Credentials MUST be supplied as an `Authorization: Bearer <token>` header (scheme name case-insensitive; see Assumptions); a request is authenticated only if the token exactly matches one of a configured set of valid tokens. A missing `Authorization` header counts as missing authentication; a non-`Bearer` scheme, an empty token, or a token outside the configured set counts as invalid authentication. Authentication MUST NOT be disableable by configuration: only the set of accepted tokens is configurable, and no setting (including an empty token set) may cause reference-data routes to be served without a valid token. Configured tokens MUST NOT be written to logs or error responses.
 - **FR-018**: Missing and invalid authentication, as defined in FR-017, MUST both receive `401 Unauthorized` in the shared error response shape, with the same generic message, so the response does not reveal which case applied.
 - **FR-019**: Authentication MUST be evaluated before attribute-name, `reference_id` and query-parameter validation (EC-009).
-- **FR-020**: Introducing authentication MUST NOT change the unauthenticated behaviour of `GET /api/v1/healthcheck` (AC-018), and MUST NOT create any other unauthenticated business endpoint.
+- **FR-020**: Introducing authentication MUST NOT change the unauthenticated behaviour of `GET /api/v1/healthcheck` (AC-018), and MUST NOT create any other unauthenticated business endpoint. *Superseded by 016 amendment 3 (2026-12-16, contract deviation D-9): `/api/v1/healthcheck` was removed, so nothing under `/api/` is unauthenticated.*
 
 **Data**
 
@@ -247,9 +251,9 @@ As a maintainer, I want AppointmentTitle to be served by the shared, generic ref
 ### Measurable Outcomes
 
 - **SC-001**: 100% of the 20 acceptance scenarios (AC-001–AC-020) pass as automated tests.
-- **SC-002**: For every request pair differing only by `appointment_titles` vs `appointment_title`, responses are identical in 100% of tested cases (success, not-found, malformed id, undefined query parameter).
+- **SC-002**: For every request pair differing only by `appointment_titles` vs `appointment_title`, responses are identical in 100% of tested cases (success, not-found, malformed id, undefined query parameter). *Superseded by the 2026-12-17 amendment: `appointment_title` now returns `400` on every request.*
 - **SC-003**: 100 consecutive identical requests against the same configured dataset — including across a service restart — return identical responses.
-- **SC-004**: 0 of the 20 other E-Links attribute names (10 canonical + 10 deprecated aliases) return a `200` response.
+- **SC-004**: 0 of the 20 other E-Links attribute names (10 canonical + 10 deprecated aliases) return a `200` response. *Superseded by the 2026-12-17 amendment: all 11 deprecated aliases, `appointment_title` included, now return `400` (the 10 other canonical names have since been served by 003 to 012).*
 - **SC-005**: 0 reference-data requests without valid credentials receive any reference data; 100% receive `401`.
 - **SC-006**: An integrator using the published API documentation and the example requests can retrieve the full appointment-title list and a single title on their first attempt, without reading source code.
 - **SC-007**: Adding a second reference-data type in a later feature requires no new or modified route, validation, authentication, or error-handling logic (verified at that feature's review by AC-019's approach).
@@ -262,7 +266,7 @@ As a maintainer, I want AppointmentTitle to be served by the shared, generic ref
 - **Nullable `end_date`**: The schema marks `end_date` required, and the reference extract leaves it blank for active titles; the field is therefore always present and `null` when there is no end date.
 - **Timestamps** are rendered in UTC with a `Z` suffix and whole seconds, matching the contract example.
 - **Bearer scheme case**: The `Bearer` scheme name in the `Authorization` header is matched case-insensitively (so `bearer <token>` is accepted), following RFC 7235's rule that authentication scheme names are case-insensitive. The token itself is compared exactly, and is case-sensitive.
-- **Alias transparency**: The contract documents no deprecation header or response flag, so none is added.
+- **Alias transparency**: The contract documents no deprecation header or response flag, so none is added. *Superseded by the 2026-12-17 amendment: no alias is served.*
 - **Case sensitivity**: Attribute names are matched exactly as enumerated in the contract.
 - **Authentication introduced here**: No authentication mechanism exists in the repository yet; this feature introduces the shared mechanism that later business endpoints will reuse. The healthcheck exemption from `specs/001-healthcheck-api` remains unchanged.
 - **Base path**: All reference-data routes are served under `/api/v1/reference_data`, as specified for this project.

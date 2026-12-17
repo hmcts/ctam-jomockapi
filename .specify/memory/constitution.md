@@ -1,24 +1,26 @@
 <!--
 Sync Impact Report
-- Version change: 1.12.0 → 1.13.0
-- Rationale: Constitution amendments must now be explicit, deliberate and human-reviewed.
-  Before the file is edited, a proposed amendment (the need behind it, the principles
-  affected, the exact wording, the version bump and the downstream impact) MUST be
-  approved by a human maintainer. Only the approved change may be applied, in a commit of
-  its own, and it MUST be human-reviewed before anything relies on it. No automated
-  contributor, AI coding assistants included, may amend the constitution silently or on
-  its own initiative. This applies to every amendment, PATCH-level ones included.
-  Motivation: PR review feedback asking that constitution changes never be silent.
-  This is a MINOR bump: it materially expands the governance guidance. Nothing that
-  complied before stops complying, and no principle is removed or redefined.
-- Modified principles: none
-- Modified sections: Governance (Amendment procedure gains a "Human approval and review"
-  paragraph).
+- Version change: 1.13.0 → 1.14.0
+- Rationale: Principle II's health-endpoint guidance now describes how health is served.
+  Feature 016 serves every health check from Spring Boot Actuator at the HMCTS root
+  layout (`/health`, `/health/liveness`, `/health/readiness`) and removed the hand-rolled
+  `/api/v1/healthcheck` (contract deviation D-9), so "a hand-rolled controller ... is the
+  established convention" no longer held. The rule now names Actuator, configured
+  explicitly, with status-only bodies and probes on the HMCTS `java` chart's defaults.
+  Both existing MUST rules are kept: a small JSON body with a `status` field, and never
+  relying on Actuator merely because the dependency is present. Approved by the user on
+  2026-12-16 before this edit.
+  This is a MINOR bump: guidance within a principle is materially changed and a
+  status-only requirement is added. No principle is removed, renamed or redefined.
+- Modified principles: II. Java Spring Boot Architecture (health-endpoint sentence and
+  one rationale phrase)
+- Modified sections: none
 - Added sections: none
 - Removed sections: none
-- Downstream impact: CLAUDE.md already tells Claude Code to ask before amending, and
-  quotes the constitution version, which needs updating to v1.13.0. No template, spec,
-  plan, task or code changes are needed.
+- Downstream impact: CLAUDE.md quotes the constitution version, which needs updating to
+  v1.14.0. specs/016-platform-info-metrics/plan.md's Complexity Tracking row for
+  Principle II, a reading to be confirmed, is now stated by the constitution. No
+  template, code or test changes are needed: the code already complies.
 - Deferred TODOs: none
 -->
 
@@ -55,16 +57,19 @@ to warrant its own component. The global exception handler required by Principle
 live in the `exceptions/` layer package as a single `@RestControllerAdvice` class,
 conventionally named `GlobalExceptionHandler`, not scattered per-controller try/catch
 logic. Health- and readiness-style endpoints MUST
-return a small JSON body carrying a `status` field (e.g. `{"status": "ok"}`) rather than
-an empty response, and MUST NOT be assumed to be served by Spring Boot Actuator's
-`/actuator/health` merely because the actuator dependency happens to be present — a
-hand-rolled controller returning this shape is the established convention.
+return a small JSON body carrying only a `status` field (e.g. `{"status": "UP"}`) rather
+than an empty response, and MUST NOT reveal component names or details. They are served
+by Spring Boot Actuator, configured explicitly at the HMCTS root layout (`/health`,
+`/health/liveness`, `/health/readiness`) rather than under `/actuator`, and the Kubernetes
+probes use the HMCTS `java` chart's default liveness and readiness paths. Actuator MUST
+NOT be relied on to serve or hide anything merely because the dependency is present:
+every management endpoint is off unless a spec switches it on and documents it.
 **Rationale**: A consistent, layered structure — matching the convention surveyed from a
 sibling HMCTS Spring Boot service — keeps the codebase navigable as
 endpoint coverage grows, prevents business logic from becoming entangled with transport
 concerns, and lets contributors move between HMCTS Spring Boot services without relearning
-project layout. Naming the health-endpoint response shape and the exception handler's
-location closes the two gaps most likely to be reinvented differently by each new
+project layout. Naming the health-endpoint response shape and how it is served, and the
+exception handler's location, closes the two gaps most likely to be reinvented differently by each new
 endpoint if left unstated. This package-by-layer structure sits in some tension with
 HMCTS's general engineering guidance to "design around the domain" (Domain Driven
 Design) — that tension is acknowledged, not accidental: this mock's services are thin
@@ -455,4 +460,4 @@ Where the deviation is a deferral rather than a permanent, scope-justified excep
 documentation MUST state a path to eventual compliance (e.g., a named future feature that
 will close it), not merely a reason the gap exists today.
 
-**Version**: 1.13.0 | **Ratified**: 2026-09-08 | **Last Amended**: 2026-10-16
+**Version**: 1.14.0 | **Ratified**: 2026-09-08 | **Last Amended**: 2026-12-16

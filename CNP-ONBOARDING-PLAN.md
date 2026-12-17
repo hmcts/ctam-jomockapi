@@ -60,7 +60,7 @@ Derived names follow the pattern `{product}-{component}` = `ctam-jomockapi`.
 | **Flux HelmRelease** | `ctam-jomockapi` (`apps/ctam/ctam-jomockapi/`), chart `./stable/ctam-jomockapi` from `hmcts-charts` |
 | **Internal ingress host** | `ctam-jomockapi-{env}.service.core-compute-{env}.internal` |
 | **Preview URL** | `ctam-jomockapi-pr-{N}.preview.platform.hmcts.net` (the exact address is in the Jenkins log) |
-| **Health check / probes** | `/api/v1/healthcheck` (no Actuator) |
+| **Health check / probes** | Actuator: `/health/readiness`, `/health/liveness` (the chart's defaults); `/health` for the pipeline's check. `/api/v1/healthcheck` was removed (016 D-9) |
 | **Application port** | `8080` |
 | **Boot jar** | `build/libs/ctam-jomockapi.jar` |
 | **Java package** | `uk.gov.hmcts.ctam.jo` |
@@ -150,7 +150,7 @@ Derived names follow the pattern `{product}-{component}` = `ctam-jomockapi`.
 
 | # | Step | Status | Command / URL |
 |---|------|--------|---------------|
-| 7.1 | Preview health check | ○ To do | `https://ctam-jomockapi-pr-{N}.preview.platform.hmcts.net/api/v1/healthcheck` → `{"status":"ok"}` |
+| 7.1 | Preview health check | ○ To do | `https://ctam-jomockapi-pr-{N}.preview.platform.hmcts.net/health` → `{"status":"UP"}` |
 | 7.2 | Preview rejects `local-dev-token` | ○ To do | `401` (covered by `DeploymentSmokeTest`) |
 | 7.3 | Keep a preview copy for manual testing | ○ To do | Label the PR `enable_keep_helm` |
 | 7.4 | Jenkins check added to branch protection | ⏸ Optional | `continuous-integration/jenkins/pr-merge` |
@@ -163,8 +163,8 @@ Derived names follow the pattern `{product}-{component}` = `ctam-jomockapi`.
 
 - **Rename order**: rename `main` to `master` only after 015 is merged and the secret and Flux namespace exist.
   `master` with 014's chart but not 015's would deploy to AAT with no token source (015 EC-007).
-- **No Actuator**: the chart's default probes (`/health/readiness`, `/health/liveness`) don't exist; all three
-  probes use `/api/v1/healthcheck`.
+- **Probes**: since 016 the service has Actuator, so the chart's default probes (`/health/readiness`,
+  `/health/liveness`) work and no probe path is overridden. `/api/v1/healthcheck` no longer exists (016 D-9).
 - **The bearer-token secret is mandatory**: `SPRING_CONFIG_IMPORT` is deliberately not `optional:`, so a missing or
   empty secret stops start-up instead of falling back to `local-dev-token`. Preview overrides it with `optional:`.
 - **Never set `JO_SECURITY_BEARER_TOKENS` in AAT** (values or Flux patch): an environment variable outranks the mounted

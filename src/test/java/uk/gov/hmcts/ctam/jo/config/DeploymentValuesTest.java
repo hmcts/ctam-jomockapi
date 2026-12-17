@@ -14,7 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Guards the deployment chart's bearer-token wiring (015 FR-001 to FR-006, research R-1 to R-5): the vault
  * declaration and the mandatory secrets import in {@code values.yaml}, preview's opt-out and unchanged token, and the
- * AAT template that carries no token. A deployed copy must never fall back to {@code local-dev-token} (FR-003).
+ * AAT template that carries no token. A deployed copy must never fall back to {@code local-dev-token} (FR-003). It
+ * also checks that the probes use the chart's default health paths (016 D-9).
  */
 class DeploymentValuesTest {
 
@@ -55,6 +56,16 @@ class DeploymentValuesTest {
                 .doesNotContainKey("aadIdentityName")
                 .as("the vault is switched off only by preview (FR-006)")
                 .doesNotContainKey("disableKeyVaults");
+    }
+
+    @Test
+    void probesUseTheChartsDefaultActuatorPaths() throws IOException {
+        // The java chart probes /health/readiness and /health/liveness by default, which Actuator serves (016).
+        // /api/v1/healthcheck, which the probes used before, was removed (016 D-9).
+        for (String file : List.of("values.yaml", "values.preview.template.yaml", "values.aat.template.yaml")) {
+            assertThat(java(file)).as("%s leaves the probe paths at the chart's defaults", file)
+                    .doesNotContainKeys("readinessPath", "livenessPath", "startupPath");
+        }
     }
 
     @Test
