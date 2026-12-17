@@ -8,7 +8,7 @@
 
 **Input**: User description: "Create a feature specification for the Reference Data API. Implement the first usable slice of the generic Reference Data capability (Constitution Principle VII), supporting only `appointment_titles` → AppointmentTitle, plus the deprecated alias `appointment_title`, exposed under `/api/v1/reference_data`. Provide collection retrieval (`GET /api/v1/reference_data/{attribute}`) and single-record retrieval (`GET /api/v1/reference_data/{attribute}/{reference_id}`), with canonical and alias routes behaving equivalently. Use the supplied E-Links Swagger as the behavioural reference; synthetic deterministic data; centralised configurable authentication returning 401 on missing/invalid credentials; shared validation and error contract; extensibility for the remaining ten reference-data types without implementing them; mark gaps in the E-Links contract as clarifications rather than inventing behaviour."
 
-**Amendment** (2026-12-17): "remove this deprecated version /api/v1/reference_data/appointment_title" (user request). The deprecated alias `appointment_title` is no longer served: both routes return `400` with the unsupported-name message, as for the other ten deprecated singular names, and OpenAPI lists only the canonical names. Constitution Principle VII makes serving an alias optional per type, and Principle I says an alias the mock doesn't serve is not a contract deviation, so no deviation is recorded. This supersedes User Story 3, AC-016, the alias parts of FR-003, AC-002, AC-003, AC-005 and AC-006, and the "Alias transparency" assumption. The generic alias capability (FR-005: aliases resolved in one place, configured per type) is kept, and no type uses it.
+**Amendment** (2026-12-17): "remove this deprecated version /api/v1/reference_data/appointment_title" (user request). The deprecated alias `appointment_title` is no longer served: both routes return `400` with the unsupported-name message, as for the other ten deprecated singular names, and OpenAPI lists only the canonical names. Constitution Principle VII makes serving an alias optional per type, and Principle I says an alias the mock doesn't serve is not a contract deviation, so no deviation is recorded. This supersedes User Story 3 (AC-002, AC-003, AC-005, AC-006 and AC-016), FR-004 and SC-002, the alias parts of FR-003 and AC-007, the counts in AC-014 and SC-004, and the "Alias transparency" assumption; each carries a note. The generic alias capability (FR-005: aliases resolved in one place, configured per type) is kept, and no type uses it.
 
 ## Clarifications
 
@@ -116,8 +116,8 @@ As an integrator, I want requests for reference-data types this mock does not (y
 
 **Acceptance Scenarios**:
 
-1. **AC-007**: **Given** valid authentication, **When** the caller requests any attribute name other than `appointment_titles` or `appointment_title` — including names that are valid in the E-Links contract but out of scope for this feature (e.g. `genders`, `base_location`) and names that are entirely unknown (e.g. `foo`) — on either the collection or single-record route, **Then** the request is rejected with `400 Bad Request` in the shared error response shape, and no reference data is returned.
-2. **AC-014**: **Given** the delivered feature, **When** each of the other 20 E-Links attribute names (the ten other canonical types and their ten deprecated aliases) is requested, **Then** every one is rejected per AC-007 — none returns `200`, including with an empty `results` array.
+1. **AC-007**: **Given** valid authentication, **When** the caller requests any attribute name other than `appointment_titles` or `appointment_title` — including names that are valid in the E-Links contract but out of scope for this feature (e.g. `genders`, `base_location`) and names that are entirely unknown (e.g. `foo`) — on either the collection or single-record route, **Then** the request is rejected with `400 Bad Request` in the shared error response shape, and no reference data is returned. *Superseded by the 2026-12-17 amendment: `appointment_title` is no longer accepted, so it is rejected like any other unsupported name.*
+2. **AC-014**: **Given** the delivered feature, **When** each of the other 20 E-Links attribute names (the ten other canonical types and their ten deprecated aliases) is requested, **Then** every one is rejected per AC-007 — none returns `200`, including with an empty `results` array. *Superseded by the 2026-12-17 amendment: all 11 deprecated aliases are now rejected, `appointment_title` included (the 10 other canonical names have since been served by 003 to 012).*
 
 ---
 
@@ -178,7 +178,7 @@ As a maintainer, I want AppointmentTitle to be served by the shared, generic ref
 - **FR-001**: System MUST expose `GET /api/v1/reference_data/{attribute_name}` returning all records of the reference-data type identified by `attribute_name`.
 - **FR-002**: System MUST expose `GET /api/v1/reference_data/{attribute_name}/{reference_id}` returning the single record of that type whose `id` equals `reference_id`.
 - **FR-003**: In this feature the only accepted `attribute_name` values MUST be `appointment_titles` (canonical) and `appointment_title` (deprecated alias), both resolving to the AppointmentTitle reference-data type.
-- **FR-004**: Canonical and alias forms MUST produce identical responses (status, content type, body, record order) for every request, including success, not-found, and validation failures.
+- **FR-004**: Canonical and alias forms MUST produce identical responses (status, content type, body, record order) for every request, including success, not-found, and validation failures. *Superseded by the 2026-12-17 amendment: no alias is served, so there is no alias form to compare.*
 - **FR-005**: Resolution of attribute names — including deprecated aliases — MUST happen in exactly one shared place, used by both routes; neither route may contain type- or alias-specific logic.
 - **FR-006**: Reference-data routes MUST be read-only and MUST NOT modify any application state.
 - **FR-007**: System MUST NOT serve any reference-data type other than AppointmentTitle, and MUST NOT expose placeholder or empty responses for the other ten E-Links types.
@@ -249,9 +249,9 @@ As a maintainer, I want AppointmentTitle to be served by the shared, generic ref
 ### Measurable Outcomes
 
 - **SC-001**: 100% of the 20 acceptance scenarios (AC-001–AC-020) pass as automated tests.
-- **SC-002**: For every request pair differing only by `appointment_titles` vs `appointment_title`, responses are identical in 100% of tested cases (success, not-found, malformed id, undefined query parameter).
+- **SC-002**: For every request pair differing only by `appointment_titles` vs `appointment_title`, responses are identical in 100% of tested cases (success, not-found, malformed id, undefined query parameter). *Superseded by the 2026-12-17 amendment: `appointment_title` now returns `400` on every request.*
 - **SC-003**: 100 consecutive identical requests against the same configured dataset — including across a service restart — return identical responses.
-- **SC-004**: 0 of the 20 other E-Links attribute names (10 canonical + 10 deprecated aliases) return a `200` response.
+- **SC-004**: 0 of the 20 other E-Links attribute names (10 canonical + 10 deprecated aliases) return a `200` response. *Superseded by the 2026-12-17 amendment: all 11 deprecated aliases, `appointment_title` included, now return `400` (the 10 other canonical names have since been served by 003 to 012).*
 - **SC-005**: 0 reference-data requests without valid credentials receive any reference data; 100% receive `401`.
 - **SC-006**: An integrator using the published API documentation and the example requests can retrieve the full appointment-title list and a single title on their first attempt, without reading source code.
 - **SC-007**: Adding a second reference-data type in a later feature requires no new or modified route, validation, authentication, or error-handling logic (verified at that feature's review by AC-019's approach).
