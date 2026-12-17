@@ -90,6 +90,8 @@ As an integrator, I want to fetch one appointment title by its reference identif
 
 ### User Story 3 - Legacy Consumer Uses the Deprecated Alias (Priority: P2)
 
+*Superseded by the 2026-12-17 amendment: the alias is no longer served, so this story and its acceptance scenarios (AC-002, AC-003, AC-005, AC-006, AC-016) no longer apply; `appointment_title` returns `400`.*
+
 As a consumer still using the deprecated singular name `appointment_title`, I want my existing requests to keep working and return the same data as the canonical name, so that I am not forced to migrate before I am ready.
 
 **Why this priority**: The E-Links contract explicitly supports deprecated aliases, so omitting them would break contract fidelity for legacy consumers; but the canonical name serves the majority of consumers, so this is secondary.
@@ -177,7 +179,7 @@ As a maintainer, I want AppointmentTitle to be served by the shared, generic ref
 
 - **FR-001**: System MUST expose `GET /api/v1/reference_data/{attribute_name}` returning all records of the reference-data type identified by `attribute_name`.
 - **FR-002**: System MUST expose `GET /api/v1/reference_data/{attribute_name}/{reference_id}` returning the single record of that type whose `id` equals `reference_id`.
-- **FR-003**: In this feature the only accepted `attribute_name` values MUST be `appointment_titles` (canonical) and `appointment_title` (deprecated alias), both resolving to the AppointmentTitle reference-data type.
+- **FR-003**: In this feature the only accepted `attribute_name` values MUST be `appointment_titles` (canonical) and `appointment_title` (deprecated alias), both resolving to the AppointmentTitle reference-data type. *Superseded in part by the 2026-12-17 amendment: `appointment_title` is no longer accepted.*
 - **FR-004**: Canonical and alias forms MUST produce identical responses (status, content type, body, record order) for every request, including success, not-found, and validation failures. *Superseded by the 2026-12-17 amendment: no alias is served, so there is no alias form to compare.*
 - **FR-005**: Resolution of attribute names — including deprecated aliases — MUST happen in exactly one shared place, used by both routes; neither route may contain type- or alias-specific logic.
 - **FR-006**: Reference-data routes MUST be read-only and MUST NOT modify any application state.
@@ -264,7 +266,7 @@ As a maintainer, I want AppointmentTitle to be served by the shared, generic ref
 - **Nullable `end_date`**: The schema marks `end_date` required, and the reference extract leaves it blank for active titles; the field is therefore always present and `null` when there is no end date.
 - **Timestamps** are rendered in UTC with a `Z` suffix and whole seconds, matching the contract example.
 - **Bearer scheme case**: The `Bearer` scheme name in the `Authorization` header is matched case-insensitively (so `bearer <token>` is accepted), following RFC 7235's rule that authentication scheme names are case-insensitive. The token itself is compared exactly, and is case-sensitive.
-- **Alias transparency**: The contract documents no deprecation header or response flag, so none is added.
+- **Alias transparency**: The contract documents no deprecation header or response flag, so none is added. *Superseded by the 2026-12-17 amendment: no alias is served.*
 - **Case sensitivity**: Attribute names are matched exactly as enumerated in the contract.
 - **Authentication introduced here**: No authentication mechanism exists in the repository yet; this feature introduces the shared mechanism that later business endpoints will reuse. The healthcheck exemption from `specs/001-healthcheck-api` remains unchanged.
 - **Base path**: All reference-data routes are served under `/api/v1/reference_data`, as specified for this project.
