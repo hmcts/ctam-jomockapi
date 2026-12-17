@@ -77,13 +77,6 @@ class BearerTokenAuthenticationFilterTest {
         assertRejected();
     }
 
-    @Test
-    void doesNotFilterThePlatformHealthCheck() throws Exception {
-        filter.doFilter(request("/health", null), response, chain);
-
-        assertThat(passedThrough).isTrue();
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {"/health/liveness", "/health/readiness", "/info", "/prometheus"})
     void doesNotFilterTheOperationalEndpointsWhateverTheToken(String path) throws Exception {
@@ -96,16 +89,10 @@ class BearerTokenAuthenticationFilterTest {
         }
     }
 
-    @Test
-    void doesNotFilterApiDocs() throws Exception {
-        filter.doFilter(request("/v3/api-docs", null), response, chain);
-
-        assertThat(passedThrough).isTrue();
-    }
-
-    @Test
-    void doesNotFilterPathsOutsideApi() throws Exception {
-        filter.doFilter(request("/swagger-ui/index.html", null), response, chain);
+    @ParameterizedTest
+    @ValueSource(strings = {"/health", "/v3/api-docs", "/swagger-ui/index.html"})
+    void doesNotFilterPathsOutsideApi(String path) throws Exception {
+        filter.doFilter(request(path, null), response, chain);
 
         assertThat(passedThrough).isTrue();
     }
