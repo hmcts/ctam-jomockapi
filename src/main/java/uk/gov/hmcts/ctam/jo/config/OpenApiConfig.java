@@ -38,6 +38,14 @@ public class OpenApiConfig {
 
     public static final String BEARER_AUTH = "bearerAuth";
 
+    /**
+     * The contract's "People" tag, shared by every controller whose routes sit under it (017 FR-002, research R7), so
+     * springdoc never sees two descriptions for one tag.
+     */
+    public static final String PEOPLE_TAG = "People";
+
+    public static final String PEOPLE_TAG_DESCRIPTION = "Synthetic judicial office holders.";
+
     private static final String EXAMPLE_TIMESTAMP = "2026-09-23T10:15:30Z";
 
     private static final String EXAMPLE_TRACE_ID = "3f1c2a9e-8b7d-4e21-9a55-0c6d1e2f3a4b";
@@ -95,11 +103,11 @@ public class OpenApiConfig {
     }
 
     /**
-     * The business routes whose operations get the shared parts: reference data and, since 013, People.
+     * The business routes whose operations get the shared parts: reference data, People (013) and leavers (017).
      */
     private static boolean isDocumentedHere(String path) {
         return path.startsWith(ApiPaths.REFERENCE_DATA + "/") || path.equals(ApiPaths.PEOPLE)
-               || path.startsWith(ApiPaths.PEOPLE + "/");
+               || path.startsWith(ApiPaths.PEOPLE + "/") || path.equals(ApiPaths.LEAVERS);
     }
 
     private static void document(Operation operation, ReferenceDataTypeRegistry registry) {

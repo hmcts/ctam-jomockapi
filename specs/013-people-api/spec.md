@@ -72,7 +72,7 @@ No other deviation applies. Field names, nesting and required flags follow the S
 
 | # | Item | Why deferred | What the later feature MUST do |
 |---|------|--------------|--------------------------------|
-| DF-11 | Leavers (`GET /api/v5/leavers`) and deleted (`GET /api/v5/deleted`) | Separate endpoints under the same Swagger tag; out of scope by the feature description | Reuse this feature's pagination component (FR-017 to FR-019) rather than building another, and draw leavers and deleted people from a dataset coherent with this one: a leaver's `id`, `per_id` and `personal_code` MUST NOT clash with a current office holder's unless they are meant to be the same person. |
+| DF-11 | Leavers (`GET /api/v5/leavers`) and deleted (`GET /api/v5/deleted`) | Separate endpoints under the same Swagger tag; out of scope by the feature description | Reuse this feature's pagination component (FR-017 to FR-019) rather than building another, and draw leavers and deleted people from a dataset coherent with this one: a leaver's `id`, `per_id` and `personal_code` MUST NOT clash with a current office holder's unless they are meant to be the same person. **Leavers closed by 017** (`specs/017-leavers-api/`: reuses these components, and a start-up rule refuses any identifier shared with an office holder); deleted still open. |
 
 This feature closes 004 DF-2, 005 DF-3, 006 DF-4, 007 DF-6 and 010 DF-9 (FR-037 to FR-043). No served reference-data type is left with an outstanding deferred item.
 

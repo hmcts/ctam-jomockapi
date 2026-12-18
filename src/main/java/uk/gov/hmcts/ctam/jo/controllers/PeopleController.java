@@ -37,7 +37,7 @@ import static uk.gov.hmcts.ctam.jo.config.OpenApiConfig.ERROR_EXAMPLE_START;
  */
 @RestController
 @RequestMapping(ApiPaths.PEOPLE)
-@Tag(name = "People", description = "Synthetic judicial office holders.")
+@Tag(name = OpenApiConfig.PEOPLE_TAG, description = OpenApiConfig.PEOPLE_TAG_DESCRIPTION)
 @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 @RequiredArgsConstructor
 public class PeopleController {

@@ -1,6 +1,5 @@
 package uk.gov.hmcts.ctam.jo.repository;
 
-import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Repository;
 import tools.jackson.core.JacksonException;
@@ -16,13 +15,10 @@ import uk.gov.hmcts.ctam.jo.entity.OfficeHolder.ResolvedAuthorisation;
 import uk.gov.hmcts.ctam.jo.entity.OfficeHolder.ResolvedJudiciaryRole;
 import uk.gov.hmcts.ctam.jo.entity.OfficeHolderRecord;
 import uk.gov.hmcts.ctam.jo.entity.ReferenceDataRecord;
-import uk.gov.hmcts.ctam.jo.repository.PeopleDatasetValidator.FixtureRuleException;
 import uk.gov.hmcts.ctam.jo.repository.PeopleDatasetValidator.PeopleReferences;
 import uk.gov.hmcts.ctam.jo.services.AppointmentStatus;
 import uk.gov.hmcts.ctam.jo.services.ReferenceDataTypeRegistry;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -92,7 +88,8 @@ public class FixturePeopleRepository implements PeopleRepository {
                                            ReferenceDataTypeRegistry registry, ReferenceDataRepository referenceData,
                                            AppointmentStatus appointmentStatus, ResourceLoader resourceLoader,
                                            JsonMapper mapper) {
-        JsonNode array = readArray(fixture, resourceLoader, mapper);
+        // V-1: the fixture exists and is a JSON array, possibly empty.
+        JsonNode array = FixtureShape.readArray(fixture, resourceLoader, mapper, "office holders");
         if (array.isEmpty()) {
             // Nothing refers to reference data, so no type needs to be served (EC-013).
             return List.of();
@@ -114,26 +111,6 @@ public class FixturePeopleRepository implements PeopleRepository {
             holders.add(resolve(record, references));
         }
         return holders;
-    }
-
-    /**
-     * V-1: the fixture exists and is a JSON array, possibly empty.
-     */
-    private static JsonNode readArray(String fixture, ResourceLoader resourceLoader, JsonMapper mapper) {
-        Resource resource = resourceLoader.getResource(fixture);
-        if (!resource.exists()) {
-            throw new FixtureRuleException("resource not found");
-        }
-        JsonNode array;
-        try (InputStream in = resource.getInputStream()) {
-            array = mapper.readTree(in);
-        } catch (IOException | JacksonException e) {
-            throw new FixtureRuleException("not valid JSON: " + e.getMessage());
-        }
-        if (array == null || !array.isArray()) {
-            throw new FixtureRuleException("must be a JSON array of office holders");
-        }
-        return array;
     }
 
     /**

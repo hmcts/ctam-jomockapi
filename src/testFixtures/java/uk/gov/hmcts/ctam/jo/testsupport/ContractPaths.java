@@ -33,6 +33,11 @@ public final class ContractPaths {
      */
     public static final String PEOPLE = "/api/v1/people";
 
+    /**
+     * The leavers search route (017 contracts/leavers-api.md).
+     */
+    public static final String LEAVERS = "/api/v1/leavers";
+
     private ContractPaths() {
     }
 }

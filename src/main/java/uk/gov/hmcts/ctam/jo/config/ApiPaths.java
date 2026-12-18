@@ -49,6 +49,11 @@ public final class ApiPaths {
      */
     public static final String PEOPLE = "/api/v1/people";
 
+    /**
+     * The leavers search (017 FR-001). One exact path: it has no sub-routes.
+     */
+    public static final String LEAVERS = "/api/v1/leavers";
+
     private ApiPaths() {
     }
 }

@@ -32,7 +32,7 @@ Set `T='Authorization: Bearer local-dev-token'` and `B=http://localhost:8080/api
 | # | Request | Expected |
 |---|---|---|
 | 1 | `curl -s -H "$T" "$B?left_since=2000-01-01" \| jq '.pagination'` | `{"results":60,"pages":2,"current_page":1,"results_per_page":50,"more_pages":true}` |
-| 2 | `...&page=2` → `jq '.results \| length, .pagination.more_pages'` | `10`, `false` |
+| 2 | `...&page=2` → `jq '(.results \| length), .pagination.more_pages'` | `10`, `false` |
 | 3 | `...&page=3` | `"results": []`, `current_page` `3` |
 | 4 | `"$B?left_since=2999-01-01"` | `results` `0`, `pages` `0`, `more_pages` `false` |
 | 5 | `"$B?left_since=<mid>&per_page=60"` | only `left_on >= <mid>`, by `left_on` then `id`, ascending |

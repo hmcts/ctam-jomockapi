@@ -7,6 +7,7 @@ import io.swagger.v3.oas.models.Paths;
 import io.swagger.v3.oas.models.parameters.HeaderParameter;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.PathParameter;
+import io.swagger.v3.oas.models.parameters.QueryParameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import org.junit.jupiter.api.Test;
@@ -154,6 +155,38 @@ class OpenApiConfigTest {
         customise(openApi, registry(WIDGETS));
 
         assertThat(operation.getResponses()).isNull();
+    }
+
+    // 017 FR-053: the leavers search gets the same shared parts as People.
+    @Test
+    void leaversOperationGetsTheCorrelationHeaderAndSharedErrors() {
+        Operation operation = new Operation().addParametersItem(new QueryParameter().name("left_since"));
+        OpenAPI openApi = document(ApiPaths.LEAVERS, operation);
+
+        customise(openApi, registry(WIDGETS));
+
+        assertThat(operation.getParameters()).extracting(Parameter::getName)
+                .containsExactly("left_since", CorrelationIds.HEADER);
+        assertThat(operation.getResponses()).containsOnlyKeys("401", "406", "500");
+        assertThat(operation.getResponses().get("401").getHeaders())
+                .containsOnlyKeys(CorrelationIds.HEADER, "WWW-Authenticate");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {ApiPaths.LEAVERS + "_archive", ApiPaths.LEAVERS + "/{id}", "/api/v1/leaver"})
+    void pathsThatOnlyLookLikeLeaversAreLeftAlone(String path) {
+        Operation operation = new Operation();
+        OpenAPI openApi = document(path, operation);
+
+        customise(openApi, registry(WIDGETS));
+
+        assertThat(operation.getResponses()).isNull();
+    }
+
+    @Test
+    void thePeopleTagIsTheContractsName() {
+        assertThat(OpenApiConfig.PEOPLE_TAG).isEqualTo("People");
+        assertThat(OpenApiConfig.PEOPLE_TAG_DESCRIPTION).isEqualTo("Synthetic judicial office holders.");
     }
 
     private void customise(OpenAPI openApi, ReferenceDataTypeRegistry registry) {

@@ -58,6 +58,16 @@ public final class ReferenceDataHttp {
         return exchange(HttpMethod.GET, path, headers);
     }
 
+    /**
+     * An authorised GET with one extra request header, such as a caller's {@code X-Correlation-Id}.
+     */
+    public ResponseEntity<String> getWithHeader(String path, String name, String value) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.AUTHORIZATION, TestTarget.bearerToken());
+        headers.set(name, value);
+        return exchange(HttpMethod.GET, path, headers);
+    }
+
     public ResponseEntity<String> send(HttpMethod method, String path) {
         return send(method, path, TestTarget.bearerToken());
     }

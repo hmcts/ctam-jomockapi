@@ -19,12 +19,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 import static uk.gov.hmcts.ctam.jo.testsupport.ContractPaths.APPOINTMENT_TITLES;
+import static uk.gov.hmcts.ctam.jo.testsupport.ContractPaths.LEAVERS;
 import static uk.gov.hmcts.ctam.jo.testsupport.ContractPaths.PEOPLE;
 
 /**
  * Checks that a copy of the service is up and serving: the health checks and operational endpoints answer (016
- * FR-018), one reference-data route and one People route answer with the token, and requests without a valid token
- * are refused. It runs in-process in the
+ * FR-018), one reference-data route, one People route and the leavers route answer with the token, and requests
+ * without a valid token are refused. It runs in-process in the
  * {@code smokeTest} suite and, through the {@code smoke} Gradle task, against the deployed copy at {@code TEST_URL}
  * (014 FR-016). It deliberately has no response-time limit: the latency guards stay in-process (014 EC-005).
  */
@@ -60,6 +61,15 @@ class DeploymentSmokeTest {
     void peopleAreServed() {
         assertThat(get(PEOPLE + "?updated_since=2000-01-01", TestTarget.token()).getStatusCode().value())
                 .isEqualTo(200);
+    }
+
+    @Test
+    void leaversAreServed() {
+        // 017 FR-056: a token-authenticated search returns a page of leavers.
+        ResponseEntity<String> response = get(LEAVERS + "?left_since=2000-01-01", TestTarget.token());
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(JsonTrees.parse(response.getBody()).propertyNames()).containsExactly("results", "pagination");
     }
 
     @Test

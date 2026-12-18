@@ -152,3 +152,6 @@ jo:
       judiciary-role-name-id: judiciary_roles
       ticket-id: tickets
       ticket-category-id: ticket_categories
+  leavers:
+    # The leavers fixture (017 FR-030). Override with JO_LEAVERS_FIXTURE, e.g. file:/path/to/leavers.json.
+    fixture: ${JO_LEAVERS_FIXTURE:classpath:people/leavers.json}

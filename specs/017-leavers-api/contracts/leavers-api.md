@@ -61,6 +61,9 @@ No other parameter is accepted, and none may be repeated. The parameters are che
 | `Accept` excludes `application/json` | 406 | `Not acceptable.` |
 | Unexpected fault | 500 | `Internal server error.` |
 
+Precedence (EC-009): 401 → 404/405/406 (route, method, media type; a `406` comes before any parameter check, even
+with no `left_since`) → repeated → undefined parameter → `left_since` → `page` → `per_page`.
+
 Only `200` and `401` are in the E-Links Swagger. The other statuses are contract deviation D-10 (spec).
 
 ## OpenAPI document

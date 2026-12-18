@@ -118,6 +118,9 @@ Placeholders in angle brackets (and `0` ids) stand for values from the served re
 
 Precedence (EC-010): 401 → 404/405 (route, method) → repeated → undefined parameter → `updated_since` → `page` → `per_page` → flag → `id` format → 404 lookup.
 
+The leavers route (`GET /api/v1/leavers`, 017) shares this contract's pagination, parameter rules and tag: see
+[specs/017-leavers-api/contracts/leavers-api.md](../../017-leavers-api/contracts/leavers-api.md).
+
 ## OpenAPI document
 
 Tag "People"; operation ids `searchPeople` and `getPerson`; both carry `bearerAuth`, the `X-Correlation-Id` request header, the response header on every status, and the shared `401`, `406` and `500` responses (added by `OpenApiConfig`); `400` and (single route) `404` on the operations with examples. Schemas `PeopleApiResponse`, `PaginationResponse`, `CurrentOfficeHolderResponse`, `AppointmentsResponse`, `JudiciaryRoleResponse`, `AuthorisationSummaryResponse`, `AuthorisationsResponse` with the spec's required and nullable flags. The reference-data operations and schemas are unchanged.
