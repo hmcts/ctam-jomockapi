@@ -9,6 +9,8 @@ import uk.gov.hmcts.ctam.jo.entity.OfficeHolderRecord;
 import uk.gov.hmcts.ctam.jo.entity.ReferenceDataRecord;
 import uk.gov.hmcts.ctam.jo.entity.ReferenceDataType;
 import uk.gov.hmcts.ctam.jo.entity.ReferenceField;
+import uk.gov.hmcts.ctam.jo.repository.FixtureShape.Key;
+import uk.gov.hmcts.ctam.jo.repository.FixtureShape.Kind;
 import uk.gov.hmcts.ctam.jo.services.AppointmentStatus;
 import uk.gov.hmcts.ctam.jo.services.ReferenceDataTypeRegistry;
 import uk.gov.hmcts.ctam.jo.util.StrictFormats;
@@ -38,27 +40,7 @@ public final class PeopleDatasetValidator {
 
     private static final String RESERVED_DOMAIN = ".example";
 
-    /**
-     * The JSON kinds a fixture value may have (V-2).
-     */
-    enum Kind {
-        STRING("a string"), TEXT("a non-blank, trimmed string"), INTEGER("an integer"), BOOLEAN("a boolean"),
-        DATE("a YYYY-MM-DD date"), ARRAY("an array");
-
-        private final String description;
-
-        Kind(String description) {
-            this.description = description;
-        }
-    }
-
-    /**
-     * One required key: its kind, and whether it may be null.
-     */
-    private record Key(Kind kind, boolean nullable) {
-    }
-
-    private static final Map<String, Key> OFFICE_HOLDER_KEYS = keys(
+    private static final Map<String, Key> OFFICE_HOLDER_KEYS = FixtureShape.keys(
             "id", Kind.STRING, false,
             "last_updated", Kind.DATE, false,
             "per_id", Kind.INTEGER, false,
@@ -81,7 +63,7 @@ public final class PeopleDatasetValidator {
             "judiciary_roles", Kind.ARRAY, false,
             "authorisations", Kind.ARRAY, false);
 
-    private static final Map<String, Key> APPOINTMENT_KEYS = keys(
+    private static final Map<String, Key> APPOINTMENT_KEYS = FixtureShape.keys(
             "appointment_id", Kind.INTEGER, false,
             "role_name_id", Kind.INTEGER, false,
             "base_location_id", Kind.INTEGER, false,
@@ -93,13 +75,13 @@ public final class PeopleDatasetValidator {
             "bench", Kind.TEXT, true,
             "advisory_committee_area", Kind.TEXT, true);
 
-    private static final Map<String, Key> JUDICIARY_ROLE_KEYS = keys(
+    private static final Map<String, Key> JUDICIARY_ROLE_KEYS = FixtureShape.keys(
             "judiciary_role_id", Kind.INTEGER, false,
             "judiciary_role_name_id", Kind.INTEGER, false,
             "start_date", Kind.DATE, false,
             "end_date", Kind.DATE, true);
 
-    private static final Map<String, Key> AUTHORISATION_KEYS = keys(
+    private static final Map<String, Key> AUTHORISATION_KEYS = FixtureShape.keys(
             "authorisation_id", Kind.INTEGER, false,
             "appointment_id", Kind.INTEGER, false,
             "ticket_id", Kind.INTEGER, false,
@@ -135,18 +117,6 @@ public final class PeopleDatasetValidator {
     PeopleDatasetValidator(PeopleReferences references, AppointmentStatus appointmentStatus) {
         this.references = references;
         this.appointmentStatus = appointmentStatus;
-    }
-
-    /**
-     * Thrown for a broken rule; the repository adds the fixture's location.
-     */
-    static final class FixtureRuleException extends RuntimeException {
-
-        private static final long serialVersionUID = 1L;
-
-        FixtureRuleException(String message) {
-            super(message);
-        }
     }
 
     /**
@@ -206,7 +176,7 @@ public final class PeopleDatasetValidator {
             throw atPosition(position, "id must be a lower-case UUID");
         }
         String owner = id.asString();
-        checkKeys(record, OFFICE_HOLDER_KEYS, "", owner);
+        FixtureShape.checkKeys(record, OFFICE_HOLDER_KEYS, "", rule -> forHolder(owner, rule));
         for (Map.Entry<String, Map<String, Key>> list : LIST_KEYS.entrySet()) {
             JsonNode entries = record.get(list.getKey());
             for (int index = 0; index < entries.size(); index++) {
@@ -215,38 +185,9 @@ public final class PeopleDatasetValidator {
                 if (!entry.isObject()) {
                     throw forHolder(owner, entryName + " must be a JSON object");
                 }
-                checkKeys(entry, list.getValue(), entryName + ".", owner);
+                FixtureShape.checkKeys(entry, list.getValue(), entryName + ".", rule -> forHolder(owner, rule));
             }
         }
-    }
-
-    private static void checkKeys(JsonNode node, Map<String, Key> keys, String prefix, String owner) {
-        for (String name : node.propertyNames()) {
-            if (!keys.containsKey(name)) {
-                throw forHolder(owner, prefix + name + " is not a known key");
-            }
-        }
-        keys.forEach((name, key) -> {
-            JsonNode value = node.get(name);
-            if (value == null || value.isNull() && !key.nullable()) {
-                throw forHolder(owner, prefix + name + " is required");
-            }
-            if (!value.isNull() && !hasKind(value, key.kind())) {
-                throw forHolder(owner, prefix + name + " must be " + key.kind().description);
-            }
-        });
-    }
-
-    private static boolean hasKind(JsonNode value, Kind kind) {
-        return switch (kind) {
-            case STRING -> value.isString();
-            case TEXT -> value.isString() && !value.asString().isBlank()
-                         && value.asString().equals(value.asString().strip());
-            case INTEGER -> value.isIntegralNumber() && value.canConvertToLong();
-            case BOOLEAN -> value.isBoolean();
-            case DATE -> value.isString() && StrictFormats.strictDate(value.asString()).isPresent();
-            case ARRAY -> value.isArray();
-        };
     }
 
     /**
@@ -441,13 +382,6 @@ public final class PeopleDatasetValidator {
         return Collections.unmodifiableMap(lists);
     }
 
-    private static Map<String, Key> keys(Object... specs) {
-        Map<String, Key> keys = new LinkedHashMap<>();
-        for (int index = 0; index < specs.length; index += 3) {
-            keys.put((String) specs[index], new Key((Kind) specs[index + 1], (Boolean) specs[index + 2]));
-        }
-        return keys;
-    }
 
     /**
      * The configured reference-data types each People reference names (research R4), and lookups in them.

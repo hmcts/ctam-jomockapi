@@ -46,6 +46,7 @@ Implemented and covered by automated tests:
   `specs/012-ticket-category-types-reference-data/`)
 - the People API's search and single office holder routes (see [People](#people) and
   `specs/013-people-api/`)
+- the leavers search, for office holders who have left (see [Leavers](#leavers) and `specs/017-leavers-api/`)
 - the HMCTS Jenkins pipeline, with each pull request deployed to preview and tested there, and `master` deployed to
   AAT with bearer tokens from Key Vault (see [Jenkins pipeline, preview and AAT](#jenkins-pipeline-preview-and-aat),
   `specs/014-jenkins-preview-deployment/` and `specs/015-aat-deployment-key-vault/`; the AAT rollout steps outside
@@ -104,7 +105,9 @@ npx newman run postman/ctam-jomockapi.postman_collection.json \
   --env-var baseUrl=https://ctam-jomockapi-pr-<N>.preview.platform.hmcts.net
 ```
 
-There are environments for each deployed copy, all with the same variables:
+There are environments for each deployed copy, all with the same variables. Besides `baseUrl` and the tokens, they hold
+the same data values everywhere: `personId` (an office holder), `peopleMidDate` (a `last_updated` inside the People
+data) and `leaversMidDate` (`2022-09-08`, a `left_on` that splits the 60 leavers into two halves of 30).
 
 | Environment file | `baseUrl` | `bearerToken` |
 |---|---|---|
@@ -394,8 +397,67 @@ holder <id>)`. An empty fixture (`[]`) is valid.
 
 **Deferred items.** This feature closes the reference-data features' People items: 004 DF-2
 (contract types), 005 DF-3 (genders), 006 DF-4 (judiciary roles), 007 DF-6 (locations) and 010
-DF-9 (tickets). Still open: DF-11, the leavers (`/api/v5/leavers`) and deleted (`/api/v5/deleted`)
-routes, which must reuse this feature's pagination component.
+DF-9 (tickets). DF-11 is closed for the leavers route by 017 (see [Leavers](#leavers)) and still open for the
+deleted route (`/api/v5/deleted`), which must reuse this feature's pagination and query-parameter components and draw
+deleted people from data coherent with both the office holders and the leavers.
+
+## Leavers
+
+`GET /api/v1/leavers` (E-Links `GET /api/v5/leavers`, "Get leavers", under the "People" tag) searches synthetic
+judicial office holders who have left. It sits behind the same Bearer-token authentication, correlation IDs and error
+shape as the People routes (`specs/017-leavers-api/`, [contract](specs/017-leavers-api/contracts/leavers-api.md)).
+
+| Parameter | Rule |
+|---|---|
+| `left_since` | Required, `YYYY-MM-DD` only. Returns the leavers whose `left_on` is on or after it; `last_updated` plays no part. |
+| `page` | Default 1. Any positive whole number up to 2^63−1, leading zeros allowed. |
+| `per_page` | Default 50. As `page`. |
+
+No other parameter is accepted (`updated_since` and `include_previous_appointments` belong to People and return
+`400`), and none may be repeated. A response is `{"results": [...], "pagination": {...}}`, with the same pagination
+block as People, ordered by `left_on`, then `id`. Each leaver has exactly six fields, none null: `id` (lower-case
+UUID), `per_id` (integer), `personal_code` (digits), `leaver` (always `true`), `left_on` and `last_updated`
+(`YYYY-MM-DD`, `last_updated` never before `left_on`). Responses never depend on the clock.
+
+```bash
+curl -s 'http://localhost:8080/api/v1/leavers?left_since=2022-09-08&per_page=10' \
+  -H 'Authorization: Bearer local-dev-token'
+```
+
+**Configuration.** `jo.leavers.fixture` in `application.yml`: `classpath:people/leavers.json` by default; override
+with `JO_LEAVERS_FIXTURE`, e.g. `JO_LEAVERS_FIXTURE=file:/path/to/leavers.json ./start.sh`. Leavers name no reference
+data and use no reference date.
+
+**Dataset.** 60 synthetic leavers, generated once and checked in (`src/main/resources/people/leavers.json`; rules
+LG-1 to LG-9 in [data-model.md § 3](specs/017-leavers-api/data-model.md)). `per_id` runs from 800001 to 800060 and
+`personal_code` from 8100001 upward, so neither range meets the office holders'. Every `left_on` falls between 2019 and
+2025, on or before the People reference date, and covers every month of the year; two dates are shared. Leavers and
+current office holders are different people: no leaver is found on the People routes, and no `id`, `per_id` or
+`personal_code` is shared. `LeaversFixtureRulesTest` checks the generation rules, including that last one against
+`office_holders.json`.
+
+**Start-up validation.** Any configured fixture is checked at start-up (rules L-1 to L-8 in
+[data-model.md § 4](specs/017-leavers-api/data-model.md)): a JSON array; exactly the six keys, each present, non-null
+and of its type; a lower-case UUID `id`, a positive `per_id` and a digits-only `personal_code`, each unique; `leaver`
+`true`; `last_updated` on or after `left_on`; and no identifier shared with an office holder in the configured People
+data. The first broken rule stops start-up with a message such as `Invalid leavers fixture <location>: per_id 900001
+is also an office holder's (leaver <id>)`. An empty fixture (`[]`) is valid.
+
+**Errors.**
+
+| Status | When | `error` |
+|---|---|---|
+| 400 | `left_since` missing or empty | `left_since is required.` |
+| 400 | `left_since` malformed, with a time part, or not a real date | `left_since must be a valid date.` |
+| 400 | bad `page` or `per_page` | `page must be a positive whole number.` (or `per_page ...`) |
+| 400 | a parameter the route doesn't define | `Unsupported query parameter.` |
+| 400 | a parameter given twice | `Query parameters must not be repeated.` |
+| 401, 404, 405, 406, 500 | as for every route | the shared messages |
+
+Checks run in this order, and the first failure decides the response: the token (`401`); the path, method and `Accept`
+header (`404`, `405`, `406`); undefined or repeated parameters; then `left_since`, `page` and `per_page`. The Swagger
+documents only `200` and `401` for this route; the other statuses are contract deviation **D-10**, as D-7 is for
+People.
 
 ## Jenkins pipeline, preview and AAT
 

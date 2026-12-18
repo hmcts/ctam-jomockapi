@@ -32,6 +32,13 @@ public final class ContractMessages {
 
     public static final String UPDATED_SINCE_INVALID = "updated_since must be a valid date.";
 
+    /**
+     * The leavers search's {@code left_since} messages (017 contracts/leavers-api.md § Errors).
+     */
+    public static final String LEFT_SINCE_REQUIRED = "left_since is required.";
+
+    public static final String LEFT_SINCE_INVALID = "left_since must be a valid date.";
+
     public static final String PAGE_INVALID = "page must be a positive whole number.";
 
     public static final String PER_PAGE_INVALID = "per_page must be a positive whole number.";

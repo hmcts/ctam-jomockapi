@@ -112,6 +112,13 @@ public final class PeopleFixtures {
         return mapper;
     }
 
+    /**
+     * Binds a block of the shipped {@code application.yml}, with every placeholder at its default.
+     */
+    public static <T> T shipped(String prefix, Class<T> type) {
+        return binder().bind(prefix, type).orElseThrow(() -> new AssertionError(prefix + " is not configured"));
+    }
+
     private static synchronized Binder binder() {
         if (binder == null) {
             try {
