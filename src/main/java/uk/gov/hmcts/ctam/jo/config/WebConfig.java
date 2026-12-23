@@ -30,6 +30,6 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns(ApiPaths.REFERENCE_DATA + "/**");
         registry.addInterceptor(declaredQueryParametersInterceptor)
                 // "/**" also matches the search route itself, /api/v1/people.
-                .addPathPatterns(ApiPaths.PEOPLE + "/**", ApiPaths.LEAVERS);
+                .addPathPatterns(ApiPaths.PEOPLE + "/**", ApiPaths.LEAVERS, ApiPaths.DELETED);
     }
 }

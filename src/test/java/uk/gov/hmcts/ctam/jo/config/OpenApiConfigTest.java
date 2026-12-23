@@ -183,6 +183,32 @@ class OpenApiConfigTest {
         assertThat(operation.getResponses()).isNull();
     }
 
+    // 018 FR-053: the deleted-records search gets the same shared parts as People and leavers.
+    @Test
+    void deletedOperationGetsTheCorrelationHeaderAndSharedErrors() {
+        Operation operation = new Operation().addParametersItem(new QueryParameter().name("deleted_since"));
+        OpenAPI openApi = document(ApiPaths.DELETED, operation);
+
+        customise(openApi, registry(WIDGETS));
+
+        assertThat(operation.getParameters()).extracting(Parameter::getName)
+                .containsExactly("deleted_since", CorrelationIds.HEADER);
+        assertThat(operation.getResponses()).containsOnlyKeys("401", "406", "500");
+        assertThat(operation.getResponses().get("401").getHeaders())
+                .containsOnlyKeys(CorrelationIds.HEADER, "WWW-Authenticate");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {ApiPaths.DELETED + "_archive", ApiPaths.DELETED + "/{id}", "/api/v1/delete"})
+    void pathsThatOnlyLookLikeDeletedAreLeftAlone(String path) {
+        Operation operation = new Operation();
+        OpenAPI openApi = document(path, operation);
+
+        customise(openApi, registry(WIDGETS));
+
+        assertThat(operation.getResponses()).isNull();
+    }
+
     @Test
     void thePeopleTagIsTheContractsName() {
         assertThat(OpenApiConfig.PEOPLE_TAG).isEqualTo("People");

@@ -211,3 +211,17 @@ specs/017-leavers-api/spec.md                    # DF-11 row: deleted closed by 
 ## Complexity Tracking
 
 No violations to justify.
+
+## Implementation notes
+
+**Baseline (T001, before any change)**: `./gradlew check -PskipOwasp` green on `018-deleted-api` (at commit `036802a`, documents only). Tests: `test` 995, `integrationTest` 171, `functionalTest` 802, `smokeTest` 26, none failed or skipped. JaCoCo: lines 98.24% (1450/1476), branches 93.50% (532/569).
+
+**Fixture (T007)**: `people/deleted.json` generated once by a throwaway Python 3 script kept outside the repository, seed `18018`. 40 records, `personal_code` 7100001 to 7100274 in steps of 7, written in `personal_code` order. 18 records have `last_updated` equal to `deleted_on`; 22 are 1 to 180 days later. One `deleted_on` is shared: `2020-03-07` (two records). Years 2019 to 2025 (7 distinct), all 12 months. **`deletedMidDate` = `2022-08-17`**: the 21st record in served order; the 20th was deleted on `2022-06-13`, so exactly 20 records fall on or after it.
+
+**Regression check (T033)**: against `master`, no tracked file under `src/functionalTest/resources/golden/`, `src/functionalTest/java/` or `src/main/java/…/jo/repository/` changed; the only additions there are the deleted-route files. `FixturePeopleRepositoryTest` (48), `FixtureLeaversRepositoryTest` (35), `NoTypeSpecificCodeTest` (200, including `listedPeopleSourcesAreExactlyThePlannedOnes`), `PeopleOpenApiContractTest` (8) and `LeaversOpenApiContractTest` (6) are unedited and pass, as do `FixturePeopleRepository` and `FixtureLeaversRepository` (FR-037). The only edits to existing main code are the three one-line wirings (`ApiPaths`, `WebConfig`, `OpenApiConfig`) and the `jo.deleted` block in `application.yml`.
+
+**Final gates (T042)**: `./gradlew check -PskipOwasp` green. Tests: `test` 1098 (+103), `integrationTest` 184 (+13), `functionalTest` 868 (+66), `smokeTest` 29 (+3), none failed or skipped. JaCoCo: lines 98.15% (1537/1566), branches 93.47% (558/597); `DeletedDatasetValidator` 100% lines and branches, `DeletedService` 100%. The first run failed Checkstyle on two test method names (`aRecord…`, `aCode…`: the second letter may not be a capital); renamed. `./gradlew smokeTest -Dperf.strict=true` green: deleted p95 3 ms (default search, all 40 records) and 2 ms (`per_page=15&page=3`).
+
+**Postman (T043)**: newman against `./gradlew bootRun` with the local environment: 184 requests, 757 assertions, 0 failures. The "Deleted" folder ran its 21 requests with 95 assertions, all passing. The app was stopped afterwards.
+
+**Quickstart (T044)**: §§ 3–5 walked through against a local copy (`./gradlew bootRun`, which `./start.sh` wraps, for §§ 3–4; `./start.sh` itself for § 5). Every § 3 row gave the documented result (#5: 20 records, all on or after `2022-08-17`, in order; #16: leavers still 60). § 4: Swagger UI is served, and the "People" tag lists `searchPeople`, `getPerson`, `searchLeavers` and `searchDeleted`; `/api/v1/deleted` documents `200`, `400`, `401`, `406` and `500`. § 5: an empty fixture starts and serves `"results": []` with `pages` `0`; a duplicated code, a code of `9100001` and a code of `8100001` each stop start-up with the documented message. No mismatch found, so neither the document nor the code changed. Each app was stopped afterwards.

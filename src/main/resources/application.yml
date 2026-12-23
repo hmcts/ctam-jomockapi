@@ -155,3 +155,6 @@ jo:
   leavers:
     # The leavers fixture (017 FR-030). Override with JO_LEAVERS_FIXTURE, e.g. file:/path/to/leavers.json.
     fixture: ${JO_LEAVERS_FIXTURE:classpath:people/leavers.json}
+  deleted:
+    # The deleted-records fixture (018 FR-030). Override with JO_DELETED_FIXTURE, e.g. file:/path/to/deleted.json.
+    fixture: ${JO_DELETED_FIXTURE:classpath:people/deleted.json}
