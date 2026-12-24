@@ -39,6 +39,13 @@ public final class ContractMessages {
 
     public static final String LEFT_SINCE_INVALID = "left_since must be a valid date.";
 
+    /**
+     * The deleted search's {@code deleted_since} messages (018 contracts/deleted-api.md § Errors).
+     */
+    public static final String DELETED_SINCE_REQUIRED = "deleted_since is required.";
+
+    public static final String DELETED_SINCE_INVALID = "deleted_since must be a valid date.";
+
     public static final String PAGE_INVALID = "page must be a positive whole number.";
 
     public static final String PER_PAGE_INVALID = "per_page must be a positive whole number.";

@@ -47,6 +47,8 @@ Implemented and covered by automated tests:
 - the People API's search and single office holder routes (see [People](#people) and
   `specs/013-people-api/`)
 - the leavers search, for office holders who have left (see [Leavers](#leavers) and `specs/017-leavers-api/`)
+- the deleted search, for office holders whose records have been deleted (see [Deleted](#deleted) and
+  `specs/018-deleted-api/`), so every route under the E-Links "People" tag is served
 - the HMCTS Jenkins pipeline, with each pull request deployed to preview and tested there, and `master` deployed to
   AAT with bearer tokens from Key Vault (see [Jenkins pipeline, preview and AAT](#jenkins-pipeline-preview-and-aat),
   `specs/014-jenkins-preview-deployment/` and `specs/015-aat-deployment-key-vault/`; the AAT rollout steps outside
@@ -107,7 +109,8 @@ npx newman run postman/ctam-jomockapi.postman_collection.json \
 
 There are environments for each deployed copy, all with the same variables. Besides `baseUrl` and the tokens, they hold
 the same data values everywhere: `personId` (an office holder), `peopleMidDate` (a `last_updated` inside the People
-data) and `leaversMidDate` (`2022-09-08`, a `left_on` that splits the 60 leavers into two halves of 30).
+data), `leaversMidDate` (`2022-09-08`, a `left_on` that splits the 60 leavers into two halves of 30) and
+`deletedMidDate` (`2022-08-17`, a `deleted_on` that splits the 40 deleted records into two halves of 20).
 
 | Environment file | `baseUrl` | `bearerToken` |
 |---|---|---|
@@ -397,9 +400,9 @@ holder <id>)`. An empty fixture (`[]`) is valid.
 
 **Deferred items.** This feature closes the reference-data features' People items: 004 DF-2
 (contract types), 005 DF-3 (genders), 006 DF-4 (judiciary roles), 007 DF-6 (locations) and 010
-DF-9 (tickets). DF-11 is closed for the leavers route by 017 (see [Leavers](#leavers)) and still open for the
-deleted route (`/api/v5/deleted`), which must reuse this feature's pagination and query-parameter components and draw
-deleted people from data coherent with both the office holders and the leavers.
+DF-9 (tickets). DF-11 (the leavers and deleted routes) is closed: by 017 for leavers (see [Leavers](#leavers)) and by
+018 for deleted records (see [Deleted](#deleted)). Both reuse this feature's pagination and query-parameter components,
+and their data is coherent with the office holders'.
 
 ## Leavers
 
@@ -458,6 +461,72 @@ Checks run in this order, and the first failure decides the response: the token 
 header (`404`, `405`, `406`); undefined or repeated parameters; then `left_since`, `page` and `per_page`. The Swagger
 documents only `200` and `401` for this route; the other statuses are contract deviation **D-10**, as D-7 is for
 People.
+
+**Deferred items.** This feature closed 013's DF-11 for the leavers route; 018 closed it for the deleted route (see
+[Deleted](#deleted)).
+
+## Deleted
+
+`GET /api/v1/deleted` (E-Links `GET /api/v5/deleted`, "Get deleted", under the "People" tag) searches synthetic
+judicial office holders whose records have been deleted. It sits behind the same Bearer-token authentication,
+correlation IDs and error shape as the People and leavers routes (`specs/018-deleted-api/`,
+[contract](specs/018-deleted-api/contracts/deleted-api.md)).
+
+| Parameter | Rule |
+|---|---|
+| `deleted_since` | Required, `YYYY-MM-DD` only. Returns the records whose `deleted_on` is on or after it; `last_updated` plays no part. |
+| `page` | Default 1. Any positive whole number up to 2^63−1, leading zeros allowed. |
+| `per_page` | Default 50. As `page`. |
+
+No other parameter is accepted (`updated_since`, `include_previous_appointments` and `left_since` belong to other
+routes and return `400`), and none may be repeated. A response is `{"results": [...], "pagination": {...}}`, with the
+same pagination block as People and leavers, ordered by `deleted_on`, then `personal_code` (compared as text). Each
+record has exactly four fields, none null, and no `id` or `per_id`: `personal_code` (digits; the only identifier),
+`deleted` (always `true`), `deleted_on` and `last_updated` (`YYYY-MM-DD`, `last_updated` never before `deleted_on`).
+Responses never depend on the clock.
+
+```bash
+curl -s 'http://localhost:8080/api/v1/deleted?deleted_since=2022-08-17&per_page=10' \
+  -H 'Authorization: Bearer local-dev-token'
+```
+
+**Configuration.** `jo.deleted.fixture` in `application.yml`: `classpath:people/deleted.json` by default; override
+with `JO_DELETED_FIXTURE`, e.g. `JO_DELETED_FIXTURE=file:/path/to/deleted.json ./start.sh`. Deleted records name no
+reference data and use no reference date.
+
+**Dataset.** 40 synthetic records, generated once and checked in (`src/main/resources/people/deleted.json`; rules
+DG-1 to DG-9 in [data-model.md § 3](specs/018-deleted-api/data-model.md)), so a default search returns them all on one
+page. `personal_code` runs from 7100001 upward in steps of 7, so it meets neither the office holders' nor the leavers'
+codes. Every `deleted_on` falls between 2019 and 2025, on or before the People reference date, and covers every month
+of the year; one date is shared. Deleted people, leavers and current office holders are different people: no
+`personal_code` is shared. `DeletedFixtureRulesTest` checks the generation rules, including that last one against
+`office_holders.json` and `leavers.json`.
+
+**Start-up validation.** Any configured fixture is checked at start-up (rules D-1 to D-7 in
+[data-model.md § 4](specs/018-deleted-api/data-model.md)): a JSON array; a digits-only `personal_code` and exactly the
+four keys, each present, non-null and of its type; `personal_code` unique, compared as exact text (so `"07100001"` and
+`"7100001"` are different codes); `deleted` `true`; `last_updated` on or after `deleted_on`; and no `personal_code`
+shared with an office holder in the configured People data or a leaver in the configured leavers data. The first
+broken rule stops start-up with a message such as `Invalid deleted fixture <resource>: personal_code 8100001 is also a
+leaver's (deleted record 8100001)`. An empty fixture (`[]`) is valid.
+
+**Errors.**
+
+| Status | When | `error` |
+|---|---|---|
+| 400 | `deleted_since` missing or empty | `deleted_since is required.` |
+| 400 | `deleted_since` malformed, with a time part, or not a real date | `deleted_since must be a valid date.` |
+| 400 | bad `page` or `per_page` | `page must be a positive whole number.` (or `per_page ...`) |
+| 400 | a parameter the route doesn't define | `Unsupported query parameter.` |
+| 400 | a parameter given twice | `Query parameters must not be repeated.` |
+| 401, 404, 405, 406, 500 | as for every route | the shared messages |
+
+Checks run in this order, and the first failure decides the response: the token (`401`); the path, method and `Accept`
+header (`404`, `405`, `406`); undefined or repeated parameters; then `deleted_since`, `page` and `per_page`. The
+Swagger documents only `200` and `401` for this route; the other statuses are contract deviation **D-11**, as D-7 is
+for People and D-10 for leavers.
+
+**Deferred items.** This feature closes 013's DF-11 in full and opens none.
 
 ## Jenkins pipeline, preview and AAT
 
