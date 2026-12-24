@@ -66,14 +66,14 @@ public class FixtureDeletedRepository implements DeletedRepository {
         for (int position = 1; position <= array.size(); position++) {
             JsonNode node = array.get(position - 1);
             validator.checkShape(node, position);
-            DeletedRecord record;
+            DeletedRecord deletedRecord;
             try {
-                record = mapper.treeToValue(node, DeletedRecord.class);
+                deletedRecord = mapper.treeToValue(node, DeletedRecord.class);
             } catch (JacksonException e) {
                 throw DeletedDatasetValidator.atPosition(position, e.getOriginalMessage());
             }
-            validator.checkRecord(record);
-            loaded.add(record);
+            validator.checkRecord(deletedRecord);
+            loaded.add(deletedRecord);
         }
         return loaded;
     }

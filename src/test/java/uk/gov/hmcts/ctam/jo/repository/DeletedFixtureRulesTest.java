@@ -55,7 +55,7 @@ class DeletedFixtureRulesTest {
 
     @Test
     void dg02PersonalCodesAreSevenDigitsInStepsOfSevenFrom7100001() {
-        assertThat(records).allSatisfy(record -> assertThat(record.get("personal_code").isString()).isTrue());
+        assertThat(records).allSatisfy(node -> assertThat(node.get("personal_code").isString()).isTrue());
         assertThat(records.stream().map(DeletedFixtureRulesTest::code).toList())
                 .allSatisfy(code -> assertThat(code).matches("^[1-9][0-9]{6}$"))
                 .doesNotHaveDuplicates()
@@ -65,23 +65,23 @@ class DeletedFixtureRulesTest {
 
     @Test
     void dg03EveryRecordIsDeleted() {
-        assertThat(records).allSatisfy(record -> assertThat(record.get("deleted").isBoolean()
-                                                            && record.get("deleted").asBoolean())
-                .as(code(record)).isTrue());
+        assertThat(records).allSatisfy(node -> assertThat(node.get("deleted").isBoolean()
+                                                            && node.get("deleted").asBoolean())
+                .as(code(node)).isTrue());
     }
 
     @Test
     void dg04EveryDeletedOnIsInRangeAndOnOrBeforeTheReferenceDate() {
         LocalDate referenceDate = PeopleFixtures.properties(PeopleFixtures.DEFAULT).referenceDate();
-        assertThat(records).allSatisfy(record -> assertThat(deletedOn(record)).as(code(record))
+        assertThat(records).allSatisfy(node -> assertThat(deletedOn(node)).as(code(node))
                 .isBetween(LocalDate.parse("2019-01-01"), LocalDate.parse("2025-12-31"))
                 .isBeforeOrEqualTo(referenceDate));
     }
 
     @Test
     void dg04DeletedOnCoversFiveYearsAndEveryMonthOfTheYear() {
-        assertThat(distinct(record -> deletedOn(record).getYear())).hasSizeGreaterThanOrEqualTo(5);
-        assertThat(distinct(record -> deletedOn(record).getMonthValue())).hasSize(12);
+        assertThat(distinct(node -> deletedOn(node).getYear())).hasSizeGreaterThanOrEqualTo(5);
+        assertThat(distinct(node -> deletedOn(node).getMonthValue())).hasSize(12);
     }
 
     @Test
@@ -92,7 +92,7 @@ class DeletedFixtureRulesTest {
     @Test
     void dg06LastUpdatedIsTheSameDayForSomeAndUpTo180DaysLaterForOthers() {
         List<Long> daysLater = records.stream()
-                .map(record -> ChronoUnit.DAYS.between(deletedOn(record), date(record.get("last_updated")))).toList();
+                .map(node -> ChronoUnit.DAYS.between(deletedOn(node), date(node.get("last_updated")))).toList();
         assertThat(daysLater).allSatisfy(days -> assertThat(days).isBetween(0L, 180L));
         assertThat(daysLater.stream().filter(days -> days == 0)).hasSizeGreaterThanOrEqualTo(8);
         assertThat(daysLater.stream().filter(days -> days > 0)).hasSizeGreaterThanOrEqualTo(8);
@@ -104,13 +104,13 @@ class DeletedFixtureRulesTest {
             List<JsonNode> people = elements(JsonTrees.parse(Files.readString(other, StandardCharsets.UTF_8)));
             Set<String> held = people.stream().map(DeletedFixtureRulesTest::code).collect(Collectors.toSet());
             assertThat(held).as(other.toString()).hasSize(people.size()).doesNotContain("");
-            assertThat(records).as(other.toString()).noneMatch(record -> held.contains(code(record)));
+            assertThat(records).as(other.toString()).noneMatch(node -> held.contains(code(node)));
         }
     }
 
     @Test
     void dg08KeysAreInContractOrder() {
-        assertThat(records).allSatisfy(record -> assertThat(record.propertyNames()).as(code(record))
+        assertThat(records).allSatisfy(node -> assertThat(node.propertyNames()).as(code(node))
                 .containsExactlyElementsOf(KEYS));
     }
 
@@ -139,12 +139,12 @@ class DeletedFixtureRulesTest {
         return records.stream().map(value).collect(Collectors.toSet());
     }
 
-    private static String code(JsonNode record) {
-        return record.get("personal_code").asString();
+    private static String code(JsonNode node) {
+        return node.get("personal_code").asString();
     }
 
-    private static LocalDate deletedOn(JsonNode record) {
-        return date(record.get("deleted_on"));
+    private static LocalDate deletedOn(JsonNode node) {
+        return date(node.get("deleted_on"));
     }
 
     private static LocalDate date(JsonNode node) {

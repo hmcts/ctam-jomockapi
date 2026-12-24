@@ -27,18 +27,18 @@ class DeletedSerialisationTest {
 
     @Test
     void anyRecordWritesFourFieldsInOrderWithTheirTypes() {
-        JsonNode record = write(RECORD);
+        JsonNode node = write(RECORD);
 
-        assertThat(record.propertyNames()).containsExactly("personal_code", "deleted", "deleted_on", "last_updated");
-        assertThat(record.has("id")).isFalse();
-        assertThat(record.has("per_id")).isFalse();
-        assertThat(record.get("personal_code").isString()).isTrue();
-        assertThat(record.get("personal_code").asString()).isEqualTo("7100001");
-        assertThat(record.get("deleted").isBoolean()).isTrue();
-        assertThat(record.get("deleted").asBoolean()).isTrue();
-        assertThat(record.get("deleted_on").asString()).isEqualTo("2019-02-11");
-        assertThat(record.get("last_updated").asString()).isEqualTo("2019-03-01");
-        assertThat(record.properties()).noneMatch(entry -> entry.getValue().isNull());
+        assertThat(node.propertyNames()).containsExactly("personal_code", "deleted", "deleted_on", "last_updated");
+        assertThat(node.has("id")).isFalse();
+        assertThat(node.has("per_id")).isFalse();
+        assertThat(node.get("personal_code").isString()).isTrue();
+        assertThat(node.get("personal_code").asString()).isEqualTo("7100001");
+        assertThat(node.get("deleted").isBoolean()).isTrue();
+        assertThat(node.get("deleted").asBoolean()).isTrue();
+        assertThat(node.get("deleted_on").asString()).isEqualTo("2019-02-11");
+        assertThat(node.get("last_updated").asString()).isEqualTo("2019-03-01");
+        assertThat(node.properties()).noneMatch(entry -> entry.getValue().isNull());
     }
 
     @Test

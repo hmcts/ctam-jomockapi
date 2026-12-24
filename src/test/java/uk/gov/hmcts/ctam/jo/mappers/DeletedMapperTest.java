@@ -16,10 +16,10 @@ class DeletedMapperTest {
 
     @Test
     void everyFieldIsCopied() {
-        DeletedRecord record = DeletedRecord.builder().personalCode("7100043").deleted(true)
+        DeletedRecord deletedRecord = DeletedRecord.builder().personalCode("7100043").deleted(true)
                 .deletedOn(LocalDate.parse("2021-03-01")).lastUpdated(LocalDate.parse("2021-04-15")).build();
 
-        assertThat(Mappers.getMapper(DeletedMapper.class).toResponse(record)).isEqualTo(
+        assertThat(Mappers.getMapper(DeletedMapper.class).toResponse(deletedRecord)).isEqualTo(
                 new DeletedResponse("7100043", true, LocalDate.parse("2021-03-01"), LocalDate.parse("2021-04-15")));
     }
 }

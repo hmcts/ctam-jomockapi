@@ -47,7 +47,7 @@ public class DeletedService {
         long pageSize = parameters.positiveWholeNumber(PER_PAGE, perPage, PageRequest.DEFAULT_PER_PAGE);
 
         List<DeletedRecord> matches = repository.findAll().stream()
-                .filter(record -> !record.getDeletedOn().isBefore(since))
+                .filter(deletedRecord -> !deletedRecord.getDeletedOn().isBefore(since))
                 .toList();
         Page<DeletedRecord> result = paginator.paginate(matches, new PageRequest(pageNumber, pageSize));
         return new DeletedApiResponse(result.results().stream().map(mapper::toResponse).toList(),

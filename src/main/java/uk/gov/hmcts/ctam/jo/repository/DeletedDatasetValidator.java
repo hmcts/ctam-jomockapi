@@ -47,31 +47,31 @@ final class DeletedDatasetValidator {
      * four keys, each present, non-null and of its kind. Run before binding, since a bound record can't tell a missing
      * key from a null one.
      */
-    void checkShape(JsonNode record, int position) {
-        if (!record.isObject()) {
+    void checkShape(JsonNode node, int position) {
+        if (!node.isObject()) {
             throw atPosition(position, "must be a JSON object");
         }
-        JsonNode code = record.get(PERSONAL_CODE);
+        JsonNode code = node.get(PERSONAL_CODE);
         if (code == null || !code.isString() || !StrictFormats.isDigits(code.asString())) {
             throw atPosition(position, "personal_code must be digits only");
         }
         String owner = code.asString();
-        FixtureShape.checkKeys(record, DELETED_KEYS, "", rule -> forRecord(owner, rule));
+        FixtureShape.checkKeys(node, DELETED_KEYS, "", rule -> forRecord(owner, rule));
     }
 
     /**
      * D-4 to D-7, in table order, for one bound record whose shape {@link #checkShape} has accepted: a unique
      * personal_code, deleted true, last_updated on or after deleted_on, then the clash check.
      */
-    void checkRecord(DeletedRecord record) {
-        String code = record.getPersonalCode();
+    void checkRecord(DeletedRecord deletedRecord) {
+        String code = deletedRecord.getPersonalCode();
         if (!personalCodes.add(code)) {
             throw forRecord(code, "duplicate personal_code");
         }
-        if (!record.getDeleted()) {
+        if (!deletedRecord.getDeleted()) {
             throw forRecord(code, "deleted must be true");
         }
-        if (record.getLastUpdated().isBefore(record.getDeletedOn())) {
+        if (deletedRecord.getLastUpdated().isBefore(deletedRecord.getDeletedOn())) {
             throw forRecord(code, "last_updated must be on or after deleted_on");
         }
         checkNotAnOfficeHolderOrLeaver(code);

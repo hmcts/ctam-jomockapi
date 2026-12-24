@@ -12,5 +12,5 @@ import uk.gov.hmcts.ctam.jo.entity.DeletedRecord;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface DeletedMapper {
 
-    DeletedResponse toResponse(DeletedRecord record);
+    DeletedResponse toResponse(DeletedRecord deletedRecord);
 }
