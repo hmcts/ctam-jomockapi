@@ -103,11 +103,13 @@ public class OpenApiConfig {
     }
 
     /**
-     * The business routes whose operations get the shared parts: reference data, People (013) and leavers (017).
+     * The business routes whose operations get the shared parts: reference data, People (013), leavers (017) and
+     * deleted records (018).
      */
     private static boolean isDocumentedHere(String path) {
         return path.startsWith(ApiPaths.REFERENCE_DATA + "/") || path.equals(ApiPaths.PEOPLE)
-               || path.startsWith(ApiPaths.PEOPLE + "/") || path.equals(ApiPaths.LEAVERS);
+               || path.startsWith(ApiPaths.PEOPLE + "/") || path.equals(ApiPaths.LEAVERS)
+               || path.equals(ApiPaths.DELETED);
     }
 
     private static void document(Operation operation, ReferenceDataTypeRegistry registry) {

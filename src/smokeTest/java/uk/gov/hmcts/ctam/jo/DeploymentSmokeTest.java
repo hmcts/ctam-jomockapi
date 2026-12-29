@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 import static uk.gov.hmcts.ctam.jo.testsupport.ContractPaths.APPOINTMENT_TITLES;
+import static uk.gov.hmcts.ctam.jo.testsupport.ContractPaths.DELETED;
 import static uk.gov.hmcts.ctam.jo.testsupport.ContractPaths.LEAVERS;
 import static uk.gov.hmcts.ctam.jo.testsupport.ContractPaths.PEOPLE;
 
@@ -67,6 +68,15 @@ class DeploymentSmokeTest {
     void leaversAreServed() {
         // 017 FR-056: a token-authenticated search returns a page of leavers.
         ResponseEntity<String> response = get(LEAVERS + "?left_since=2000-01-01", TestTarget.token());
+
+        assertThat(response.getStatusCode().value()).isEqualTo(200);
+        assertThat(JsonTrees.parse(response.getBody()).propertyNames()).containsExactly("results", "pagination");
+    }
+
+    @Test
+    void deletedRecordsAreServed() {
+        // 018 FR-056: a token-authenticated search returns a page of deleted records.
+        ResponseEntity<String> response = get(DELETED + "?deleted_since=2000-01-01", TestTarget.token());
 
         assertThat(response.getStatusCode().value()).isEqualTo(200);
         assertThat(JsonTrees.parse(response.getBody()).propertyNames()).containsExactly("results", "pagination");

@@ -38,6 +38,11 @@ public final class ContractPaths {
      */
     public static final String LEAVERS = "/api/v1/leavers";
 
+    /**
+     * The deleted-records search route (018 contracts/deleted-api.md).
+     */
+    public static final String DELETED = "/api/v1/deleted";
+
     private ContractPaths() {
     }
 }

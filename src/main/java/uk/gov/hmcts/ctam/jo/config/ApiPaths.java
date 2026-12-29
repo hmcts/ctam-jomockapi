@@ -54,6 +54,11 @@ public final class ApiPaths {
      */
     public static final String LEAVERS = "/api/v1/leavers";
 
+    /**
+     * The deleted-records search (018 FR-001). One exact path: it has no sub-routes.
+     */
+    public static final String DELETED = "/api/v1/deleted";
+
     private ApiPaths() {
     }
 }

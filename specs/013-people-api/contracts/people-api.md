@@ -119,7 +119,9 @@ Placeholders in angle brackets (and `0` ids) stand for values from the served re
 Precedence (EC-010): 401 → 404/405 (route, method) → repeated → undefined parameter → `updated_since` → `page` → `per_page` → flag → `id` format → 404 lookup.
 
 The leavers route (`GET /api/v1/leavers`, 017) shares this contract's pagination, parameter rules and tag: see
-[specs/017-leavers-api/contracts/leavers-api.md](../../017-leavers-api/contracts/leavers-api.md).
+[specs/017-leavers-api/contracts/leavers-api.md](../../017-leavers-api/contracts/leavers-api.md). The deleted route
+(`GET /api/v1/deleted`, 018) shares them too: see
+[specs/018-deleted-api/contracts/deleted-api.md](../../018-deleted-api/contracts/deleted-api.md).
 
 ## OpenAPI document
 

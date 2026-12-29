@@ -62,7 +62,7 @@ No other deviation applies. Field names, nesting and required flags follow the S
 
 | # | Item | Status after this feature |
 |---|------|---------------------------|
-| DF-11 | Leavers and deleted (013) | **Leavers closed** by this feature (FR-020, FR-034). **Deleted stays open**: the later feature MUST reuse the same pagination and query-parameter components and draw deleted people from a dataset coherent with both the office holders and the leavers. |
+| DF-11 | Leavers and deleted (013) | **Leavers closed** by this feature (FR-020, FR-034). **Deleted stays open**: the later feature MUST reuse the same pagination and query-parameter components and draw deleted people from a dataset coherent with both the office holders and the leavers. **Closed by 018** (`specs/018-deleted-api/`), so DF-11 is closed in full. |
 
 ## User Scenarios & Testing *(mandatory)*
 
