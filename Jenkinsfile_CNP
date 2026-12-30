@@ -7,8 +7,9 @@
 // `enable_keep_helm`.
 //
 // `master` is the route to live. The library treats only a branch named exactly `master` that way (015 research
-// R-7). After the same build and checks, it installs a temporary copy in AAT (release ctam-jomockapi-staging),
-// runs smoke and functional against it, removes it, publishes the chart and tags the image for production. The
+// R-7). After the same build and checks, it installs a test copy in AAT (release ctam-jomockapi-staging),
+// runs smoke and functional against it, publishes the chart and tags the image for production. The copy is kept, and
+// the next `master` build upgrades it (see keepAatCopy below). The
 // long-lived AAT copy is run by Flux (cnp-flux-config, specs/015-aat-deployment-key-vault/rollout-checklist.md).
 // Production is deferred item DF-13: nothing here deploys it.
 //
@@ -51,10 +52,19 @@ if (env.BRANCH_NAME != 'master') {
   env.TEST_BEARER_TOKEN = 'ctam-preview-token'
 }
 
+// Keeps ctam-jomockapi-staging running in AAT after a `master` build. The library has no setting for this: it always
+// runs "Uninstall Helm Release - aat". It does call this hook first and ignores an error from it (helmUninstall.groovy
+// in 2.13.5), so the error skips the uninstall and the build still passes, though Jenkins may show that stage as
+// failed. Check this still holds when raising the library version.
+def keepAatCopy = {
+  error('Skipping the uninstall on purpose: ctam-jomockapi-staging is kept in AAT')
+}
+
 withPipeline(type, product, component) {
   if (env.BRANCH_NAME == 'master') {
     // Only on `master`: a loaded vault secret overrides env.TEST_BEARER_TOKEN in every deploy and test stage,
     // preview's included, so loading it on pull requests would replace the preview token (015 FR-010, research R-6).
     loadVaultSecrets(secrets)
+    before('helmReleaseUninstall:aat', keepAatCopy)
   }
 }
