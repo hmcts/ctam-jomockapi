@@ -557,9 +557,10 @@ build. Pull requests from forks follow HMCTS's standard Jenkins policy.
 **`master`** is the route to live. The library, and the Jenkins organisation that discovers branches, only treat a
 branch named exactly `master` that way. A `master` build does the same stages as a pull request, then:
 
-1. installs a temporary copy in AAT (`ctam-jomockapi-staging`, at `https://ctam-jomockapi-staging.aat.platform.hmcts.net`);
+1. installs or upgrades a test copy in AAT (`ctam-jomockapi-staging`, at `https://ctam-jomockapi-staging.aat.platform.hmcts.net`);
 2. runs smoke and functional against it with the token from Key Vault `ctam-aat`;
-3. removes the copy;
+3. keeps the copy running (`Jenkinsfile_CNP` skips the library's "Uninstall Helm Release - aat" stage, which Jenkins
+   may show as failed although the build passes);
 4. publishes the chart and tags the image `prod-<sha>-<time>`.
 
 The long-lived AAT copy, `http://ctam-jomockapi-aat.service.core-compute-aat.internal`, is run by Flux
